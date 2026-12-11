@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Rise of Thai BL: Interactive Dashboard</title>
+    <!-- โหลด Tailwind CSS สำหรับการจัดวาง Layout และความสวยงาม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Chart.js สำหรับสร้างกราฟเชิงโต้ตอบ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Sarabun จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        display: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        bgMain: '#F8FAFC',
+                        cardBg: '#FFFFFF',
+                        textMain: '#1E293B',
+                        textMuted: '#64748B',
+                        accentCoral: '#F16D3C',
+                        accentNavy: '#2B4C7E',
+                        accentCrimson: '#C84B59',
+                        accentSage: '#52796F',
+                        accentLavender: '#8E7AB5',
+                        accentSlateBlue: '#4A7C9B',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #1E293B;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Prompt', sans-serif;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-shadow:hover {
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+        }
+        /* ปรับแต่ง Scrollbar ให้ดูสะอาดตา */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-orange-100 selection:text-orange-900">
+
+    <!-- กล่องแจ้งเตือนแบบนุ่มนวล (แทน alert) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3 text-sm font-medium">
+            <span class="text-emerald-400 text-lg">✓</span>
+            <span id="toastMessage">ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว</span>
+        </div>
+    </div>
+
+    <!-- ส่วนหัวของแดชบอร์ด (Top Header) -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-orange-50 text-[#F16D3C] text-xl font-bold border border-orange-100">
+                            🎬
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
+                            The Rise of Thai BL
+                        </h1>
+                        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                            2016–2028 Analytics
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">
+                        แดชบอร์ดวิเคราะห์การเติบโตของอุตสาหกรรมซีรีส์วายไทย 5 มิติ และแบบจำลองพยากรณ์อนาคต
+                    </p>
+                </div>
+
+                <!-- ปุ่มดำเนินการด้านขวา -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="resetFilters()" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors flex items-center gap-1.5">
+                        <span>↺</span> รีเซ็ตตัวกรอง
+                    </button>
+                    <button onclick="exportCSV()" class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#2B4C7E] hover:bg-[#213B63] rounded-xl shadow-sm transition-colors flex items-center gap-1.5">
+                        <span>📥</span> ดาวน์โหลดข้อมูล (CSV)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- แถบควบคุมตัวกรองเชิงโต้ตอบ (Interactive Filter Control Bar) -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <span class="text-base">🎛️</span> ตัวกรองข้อมูลเชิงโต้ตอบ (Interactive Filters)
+                </h2>
+                <span class="text-xs text-slate-400">ปรับตัวเลือกเพื่ออัปเดต KPI และกราฟอัตโนมัติ</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- ตัวกรอง 1: ปีเริ่มต้น -->
+                <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
+                    <label for="startYear" class="block text-xs font-medium text-slate-500 mb-1">📅 ปีเริ่มต้น (Start Year)</label>
+                    <select id="startYear" onchange="updateDashboard()" class="w-full bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2B4C7E]/30 focus:border-[#2B4C7E]">
+                        <!-- ตัวเลือกจะถูกสร้างด้วย JS -->
+                    </select>
+                </div>
+
+                <!-- ตัวกรอง 2: ปีสิ้นสุด -->
+                <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
+                    <label for="endYear" class="block text-xs font-medium text-slate-500 mb-1">📅 ปีสิ้นสุด (End Year)</label>
+                    <select id="endYear" onchange="updateDashboard()" class="w-full bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2B4C7E]/30 focus:border-[#2B4C7E]">
+                        <!-- ตัวเลือกจะถูกสร้างด้วย JS -->
+                    </select>
+                </div>
+
+                <!-- ตัวกรอง 3: ประเภทช่องทางออกอากาศ -->
+                <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
+                    <label for="channelFilter" class="block text-xs font-medium text-slate-500 mb-1">📺 ประเภทช่องทางออกอากาศ</label>
+                    <select id="channelFilter" onchange="updateDashboard()" class="w-full bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2B4C7E]/30 focus:border-[#2B4C7E]">
+                        <option value="ALL">ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)</option>
+                        <option value="ออนไลน์">เฉพาะแพลตฟอร์มออนไลน์ (Streaming)</option>
+                        <option value="ทีวีดิจิทัล">เฉพาะช่องทีวีดิจิทัล (Digital TV)</option>
+                    </select>
+                </div>
+
+                <!-- ตัวกรอง 4: จำนวนอันดับค่ายผู้ผลิต -->
+                <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
+                    <label for="studioLimit" class="block text-xs font-medium text-slate-500 mb-1">🏢 อันดับค่ายผู้ผลิต (Top Studios)</label>
+                    <select id="studioLimit" onchange="updateDashboard()" class="w-full bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2B4C7E]/30 focus:border-[#2B4C7E]">
+                        <option value="10" selected>แสดงทั้งหมด 10 อันดับแรก</option>
+                        <option value="8">แสดง Top 8 ค่ายผู้ผลิต</option>
+                        <option value="5">แสดง Top 5 ค่ายผู้ผลิต</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- การ์ดแสดงตัวชี้วัดผลการดำเนินงาน (5 KPI Cards) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- KPI 1 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-[#F16D3C]"></div>
+                <p class="text-xs font-medium text-slate-500">📚 จำนวนซีรีส์รวม (ช่วงปีที่เลือก)</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiTotalSeries" class="text-2xl sm:text-3xl font-bold text-slate-800 font-display">462</span>
+                    <span class="text-xs font-medium text-slate-500">เรื่อง</span>
+                </div>
+                <p class="mt-2 text-xs text-[#F16D3C] font-medium flex items-center gap-1">
+                    <span>▲</span> เติบโตเฉลี่ย +7.32 เรื่อง/ปี
+                </p>
+            </div>
+
+            <!-- KPI 2 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-[#4A6FA5]"></div>
+                <p class="text-xs font-medium text-slate-500">🏆 ค่ายผู้นำตลาดอันดับ 1</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl sm:text-3xl font-bold text-slate-800 font-display">GMMTV</span>
+                </div>
+                <p class="mt-2 text-xs text-[#4A6FA5] font-medium">
+                    ครองส่วนแบ่งสูงสุด 57 เรื่องสะสม
+                </p>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-[#8E7AB5]"></div>
+                <p class="text-xs font-medium text-slate-500">⭐ คะแนนรีวิวเฉลี่ยสูงสุด</p>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="kpiPeakScore" class="text-2xl sm:text-3xl font-bold text-slate-800 font-display">8.90</span>
+                    <span class="text-xs font-medium text-slate-500">/ 10</span>
+                </div>
+                <p id="kpiPeakScoreYear" class="mt-2 text-xs text-[#8E7AB5] font-medium">
+                    สูงสุดในปี ค.ศ. 2026 (MyDramaList)
+                </p>
+            </div>
+
+            <!-- KPI 4 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-[#52796F]"></div>
+                <p class="text-xs font-medium text-slate-500">🔮 ค่าพยากรณ์ปี 2027</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl sm:text-3xl font-bold text-slate-800 font-display">87</span>
+                    <span class="text-xs font-medium text-slate-500">เรื่อง</span>
+                </div>
+                <p class="mt-2 text-xs text-[#52796F] font-medium">
+                    เพิ่มขึ้น +16.0% จากปี 2026
+                </p>
+            </div>
+
+            <!-- KPI 5 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 card-shadow relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-[#E07A5F]"></div>
+                <p class="text-xs font-medium text-slate-500">🚀 ค่าพยากรณ์ปี 2028</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl sm:text-3xl font-bold text-slate-800 font-display">94</span>
+                    <span class="text-xs font-medium text-slate-500">เรื่อง</span>
+                </div>
+                <p class="mt-2 text-xs text-[#E07A5F] font-medium">
+                    Linear Regression (R² = 0.8065)
+                </p>
+            </div>
+        </section>
+
+        <!-- แถวที่ 1: มิติที่ 1 (การเติบโต) และ มิติที่ 2 (ค่ายผู้ผลิต) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- กราฟที่ 1 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">1. การเติบโตของจำนวนซีรีส์ Thai BL รายปี</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">เปรียบเทียบปริมาณการผลิตและเส้นแนวโน้มการขยายตัว (ค.ศ. 2016–2026)</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-orange-50 text-[#F16D3C]">มิติที่ 1</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart1Series"></canvas>
+                </div>
+            </div>
+
+            <!-- กราฟที่ 2 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 id="titleChart2" class="text-base font-bold text-slate-800">2. อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top 10)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">จำนวนเรื่องสะสมแยกตามสีอัตลักษณ์โทนสบายตาของแต่ละค่าย</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 text-[#4A6FA5]">มิติที่ 2</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart2Studios"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- แถวที่ 2: มิติที่ 3 (ช่องทางออกอากาศ) และ มิติที่ 4 (คะแนนรีวิว MDL) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- กราฟที่ 3 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">3. จำนวนซีรีส์แยกตามช่องทาง/แพลตฟอร์ม</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">เปรียบเทียบสัดส่วนการออกอากาศระหว่างสตรีมมิ่งและทีวีดิจิทัล</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-medium">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 text-[#C84B59]">
+                            <span class="w-2 h-2 rounded-full bg-[#C84B59]"></span> ออนไลน์
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-[#2B4C7E]">
+                            <span class="w-2 h-2 rounded-full bg-[#2B4C7E]"></span> ทีวีดิจิทัล
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart3Channels"></canvas>
+                </div>
+            </div>
+
+            <!-- กราฟที่ 4 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">4. แนวโน้มคะแนนรีวิวเฉลี่ยบน MyDramaList</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">คะแนนความนิยมและคุณภาพบท/การผลิตเฉลี่ยรายปี (เต็ม 10 คะแนน)</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-purple-50 text-[#8E7AB5]">มิติที่ 4</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart4Popularity"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- แถวที่ 3: มิติที่ 5 (ฐานผู้ชม Watchers) และ มิติที่ 6 (พยากรณ์อนาคต 2027-2028) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- กราฟที่ 5 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">5. แนวโน้มจำนวนผู้ชมเฉลี่ย (Watchers Avg)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">จำนวนบัญชีผู้ติดตามเฉลี่ยต่อเรื่องบนแพลตฟอร์มฐานข้อมูลสากล (2016–2025)</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-50 text-[#4A7C9B]">มิติที่ 5</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart5Viewers"></canvas>
+                </div>
+            </div>
+
+            <!-- กราฟที่ 6 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/70 card-shadow flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">6. แบบจำลองพยากรณ์แนวโน้มอนาคต (ปี 2027–2028)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Linear Regression (R² = 0.8065) คาดการณ์ 87 เรื่อง (2027) และ 94 เรื่อง (2028)</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 text-[#52796F]">Forecasting</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart6Forecast"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ส่วนตารางสรุปข้อมูลเชิงลึกและข้อค้นพบสำคัญ (Data Explorer & Key Insights) -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/70 card-shadow">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">📂 ตารางสำรวจข้อมูลเชิงลึก (Data Explorer)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">คลิกเลือกแท็บด้านล่างเพื่อตรวจสอบตัวเลขรายปี รายค่ายผู้ผลิต และช่องทางออกอากาศ</p>
+                </div>
+                <!-- ปุ่มสลับแท็บ -->
+                <div class="flex flex-wrap gap-2" id="tableTabs">
+                    <button onclick="switchTab('tabYearly')" id="btn-tabYearly" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#2B4C7E] text-white transition-colors">
+                        สถิติรายปี & พยากรณ์
+                    </button>
+                    <button onclick="switchTab('tabStudios')" id="btn-tabStudios" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+                        อันดับค่ายผู้ผลิต
+                    </button>
+                    <button onclick="switchTab('tabChannels')" id="btn-tabChannels" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+                        ช่องทางออกอากาศ
+                    </button>
+                </div>
+            </div>
+
+            <!-- เนื้อหาแท็บ 1: สถิติรายปี -->
+            <div id="tabYearly" class="mt-4 overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                            <th class="py-3 px-4 font-semibold">ปี (ค.ศ.)</th>
+                            <th class="py-3 px-4 font-semibold">จำนวนซีรีส์ (เรื่อง)</th>
+                            <th class="py-3 px-4 font-semibold">คะแนนรีวิวเฉลี่ย (MDL)</th>
+                            <th class="py-3 px-4 font-semibold">จำนวนผู้ชมเฉลี่ย (Watchers)</th>
+                            <th class="py-3 px-4 font-semibold">สถานะข้อมูล</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyYearly" class="divide-y divide-slate-100 text-slate-700">
+                        <!-- เติมข้อมูลด้วย JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- เนื้อหาแท็บ 2: ค่ายผู้ผลิต -->
+            <div id="tabStudios" class="mt-4 overflow-x-auto hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                            <th class="py-3 px-4 font-semibold">อันดับ</th>
+                            <th class="py-3 px-4 font-semibold">ค่ายผู้ผลิต (Production Studio)</th>
+                            <th class="py-3 px-4 font-semibold">จำนวนเรื่องสะสม</th>
+                            <th class="py-3 px-4 font-semibold">สัดส่วนในกลุ่ม Top 10 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyStudios" class="divide-y divide-slate-100 text-slate-700">
+                        <!-- เติมข้อมูลด้วย JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- เนื้อหาแท็บ 3: ช่องทางออกอากาศ -->
+            <div id="tabChannels" class="mt-4 overflow-x-auto hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                            <th class="py-3 px-4 font-semibold">อันดับ</th>
+                            <th class="py-3 px-4 font-semibold">ชื่อแพลตฟอร์ม / ช่อง</th>
+                            <th class="py-3 px-4 font-semibold">ประเภทช่องทาง</th>
+                            <th class="py-3 px-4 font-semibold">จำนวนเรื่องที่ออกอากาศ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyChannels" class="divide-y divide-slate-100 text-slate-700">
+                        <!-- เติมข้อมูลด้วย JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+        <p>โครงงานวิเคราะห์ข้อมูล "The Rise of Thai BL" • พัฒนาเพื่อการนำเสนอสารสนเทศและสนับสนุนการตัดสินใจเชิงกลยุทธ์</p>
+    </footer>
+
+    <!-- สคริปต์จัดการข้อมูลและการสร้างกราฟเชิงโต้ตอบ -->
+    <script>
+        // 1. ชุดข้อมูลหลักทั้ง 5 มิติ + ข้อมูลพยากรณ์
+        const yearlyData = [
+            { year: 2016, series: 9,  mdl: 8.10, watchers: 42000, status: 'ข้อมูลจริง' },
+            { year: 2017, series: 12, mdl: 7.95, watchers: 48000, status: 'ข้อมูลจริง' },
+            { year: 2018, series: 16, mdl: 8.20, watchers: 55000, status: 'ข้อมูลจริง' },
+            { year: 2019, series: 20, mdl: 8.45, watchers: 68000, status: 'ข้อมูลจริง' },
+            { year: 2020, series: 25, mdl: 8.60, watchers: 85000, status: 'ข้อมูลจริง' },
+            { year: 2021, series: 37, mdl: 8.35, watchers: 72000, status: 'ข้อมูลจริง' },
+            { year: 2022, series: 68, mdl: 8.15, watchers: 61000, status: 'ข้อมูลจริง' },
+            { year: 2023, series: 67, mdl: 8.25, watchers: 58000, status: 'ข้อมูลจริง' },
+            { year: 2024, series: 58, mdl: 8.40, watchers: 63000, status: 'ข้อมูลจริง' },
+            { year: 2025, series: 75, mdl: 8.55, watchers: 67000, status: 'ข้อมูลจริง' },
+            { year: 2026, series: 75, mdl: 8.90, watchers: null,  status: 'ข้อมูลจริง / กำลังฉาย' }
+        ];
+
+        const forecastData = [
+            { year: 2027, series: 87, status: 'ค่าพยากรณ์ (Linear Regression)' },
+            { year: 2028, series: 94, status: 'ค่าพยากรณ์ (Linear Regression)' }
+        ];
+
+        const studioData = [
+            { name: 'GMMTV', count: 57, color: '#4A6FA5' },
+            { name: 'Studio Wabi Sabi', count: 16, color: '#8E7AB5' },
+            { name: 'Star Hunter Entertainment', count: 15, color: '#D4B46A' },
+            { name: 'COPY A BANGKOK', count: 13, color: '#4A4E54' },
+            { name: 'Me Mind Y', count: 10, color: '#9D5C63' },
+            { name: 'MFlow Entertainment', count: 10, color: '#E5989B' },
+            { name: 'Mandee Work (Domundi)', count: 9, color: '#E08E6D' },
+            { name: 'Idol Factory', count: 8, color: '#8D99AE' },
+            { name: 'Be On Cloud / CHANGE2561', count: 4, color: '#9C7A65' },
+            { name: 'Nadao Bangkok', count: 3, color: '#7F95D1' }
+        ];
+
+        const channelData = [
+            { name: 'YouTube', type: 'ออนไลน์', count: 120 },
+            { name: 'GMM25', type: 'ทีวีดิจิทัล', count: 62 },
+            { name: 'iQIYI', type: 'ออนไลน์', count: 58 },
+            { name: 'WeTV', type: 'ออนไลน์', count: 52 },
+            { name: 'One31', type: 'ทีวีดิจิทัล', count: 45 },
+            { name: 'LINE TV (เดิม)', type: 'ออนไลน์', count: 42 },
+            { name: 'Viu', type: 'ออนไลน์', count: 28 },
+            { name: 'AIS PLAY', type: 'ออนไลน์', count: 24 },
+            { name: 'Channel 3', type: 'ทีวีดิจิทัล', count: 18 },
+            { name: 'Amarin TV', type: 'ทีวีดิจิทัล', count: 12 }
+        ];
+
+        // ตั้งค่า Font เริ่มต้นของ Chart.js
+        Chart.defaults.font.family = "'Sarabun', sans-serif";
+        Chart.defaults.color = '#64748B';
+
+        // ตัวแปรเก็บ Instance ของกราฟทั้ง 6 รูป
+        let chart1, chart2, chart3, chart4, chart5, chart6;
+
+        // 2. เริ่มต้นสร้างตัวเลือกปีใน Dropdown
+        function initYearSelectors() {
+            const startSel = document.getElementById('startYear');
+            const endSel = document.getElementById('endYear');
+            startSel.innerHTML = '';
+            endSel.innerHTML = '';
+
+            yearlyData.forEach(d => {
+                const opt1 = new Option(`ปี ค.ศ. ${d.year}`, d.year);
+                const opt2 = new Option(`ปี ค.ศ. ${d.year}`, d.year);
+                startSel.add(opt1);
+                endSel.add(opt2);
+            });
+
+            startSel.value = 2016;
+            endSel.value = 2026;
+        }
+
+        // 3. ฟังก์ชันอัปเดตแดชบอร์ดทั้งหมดตามตัวกรอง
+        function updateDashboard() {
+            let startY = parseInt(document.getElementById('startYear').value);
+            let endY = parseInt(document.getElementById('endYear').value);
+
+            // ป้องกันกรณีเลือกปีเริ่มต้นมากกว่าปีสิ้นสุด
+            if (startY > endY) {
+                endY = startY;
+                document.getElementById('endYear').value = endY;
+            }
+
+            const channelType = document.getElementById('channelFilter').value;
+            const studioLimit = parseInt(document.getElementById('studioLimit').value);
+
+            // กรองข้อมูลรายปี
+            const filteredYearly = yearlyData.filter(d => d.year >= startY && d.year <= endY);
+            const filteredViewers = filteredYearly.filter(d => d.watchers !== null);
+
+            // กรองข้อมูลค่ายผู้ผลิต
+            const filteredStudios = studioData.slice(0, studioLimit);
+
+            // กรองข้อมูลช่องทางออกอากาศ
+            const filteredChannels = channelType === 'ALL'
+                ? channelData
+                : channelData.filter(c => c.type === channelType);
+
+            // อัปเดตการ์ด KPI
+            const totalSeries = filteredYearly.reduce((sum, item) => sum + item.series, 0);
+            document.getElementById('kpiTotalSeries').innerText = totalSeries.toLocaleString();
+
+            if (filteredYearly.length > 0) {
+                const maxScoreItem = filteredYearly.reduce((prev, curr) => (curr.mdl > prev.mdl ? curr : prev));
+                document.getElementById('kpiPeakScore').innerText = maxScoreItem.mdl.toFixed(2);
+                document.getElementById('kpiPeakScoreYear').innerText = `สูงสุดในปี ค.ศ. ${maxScoreItem.year} (MyDramaList)`;
+            }
+
+            // อัปเดตหัวข้อกราฟที่ 2
+            document.getElementById('titleChart2').innerText = `2. อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top ${studioLimit})`;
+
+            // วาดกราฟใหม่ทั้งหมด
+            renderChart1(filteredYearly);
+            renderChart2(filteredStudios);
+            renderChart3(filteredChannels);
+            renderChart4(filteredYearly);
+            renderChart5(filteredViewers);
+            renderChart6();
+
+            // อัปเดตตารางข้อมูลด้านล่าง
+            renderTables(filteredYearly, filteredStudios, filteredChannels);
+        }
+
+        // 4. ฟังก์ชันวาดกราฟทั้ง 6 รูป
+        function renderChart1(data) {
+            const ctx = document.getElementById('chart1Series').getContext('2d');
+            if (chart1) chart1.destroy();
+
+            chart1 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.year),
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'เส้นแนวโน้ม (เรื่อง)',
+                            data: data.map(d => d.series),
+                            borderColor: '#B83B14',
+                            backgroundColor: '#B83B14',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.25,
+                            order: 1
+                        },
+                        {
+                            type: 'bar',
+                            label: 'จำนวนซีรีส์ (เรื่อง)',
+                            data: data.map(d => d.series),
+                            backgroundColor: 'rgba(241, 109, 60, 0.85)',
+                            hoverBackgroundColor: '#F16D3C',
+                            borderRadius: 6,
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} เรื่อง`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'จำนวนเรื่อง' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderChart2(data) {
+            const ctx = document.getElementById('chart2Studios').getContext('2d');
+            if (chart2) chart2.destroy();
+
+            chart2 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.name),
+                    datasets: [{
+                        label: 'จำนวนเรื่องสะสม',
+                        data: data.map(d => d.count),
+                        backgroundColor: data.map(d => d.color),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `ผลิตสะสม: ${ctx.parsed.x} เรื่อง`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'จำนวนเรื่องสะสม' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderChart3(data) {
+            const ctx = document.getElementById('chart3Channels').getContext('2d');
+            if (chart3) chart3.destroy();
+
+            chart3 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.name),
+                    datasets: [{
+                        label: 'จำนวนเรื่องที่ออกอากาศ',
+                        data: data.map(d => d.count),
+                        backgroundColor: data.map(d => d.type === 'ออนไลน์' ? '#C84B59' : '#2B4C7E'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const item = data[ctx.dataIndex];
+                                    return `${item.type}: ${ctx.parsed.x} เรื่อง`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'จำนวนเรื่องที่ฉาย' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderChart4(data) {
+            const ctx = document.getElementById('chart4Popularity').getContext('2d');
+            if (chart4) chart4.destroy();
+
+            chart4 = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.year),
+                    datasets: [{
+                        label: 'คะแนนรีวิวเฉลี่ย (MDL)',
+                        data: data.map(d => d.mdl),
+                        borderColor: '#8E7AB5',
+                        backgroundColor: 'rgba(142, 122, 181, 0.15)',
+                        pointBackgroundColor: '#8E7AB5',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `คะแนนเฉลี่ย: ${ctx.parsed.y.toFixed(2)} / 10`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { min: 7.5, max: 9.2, grid: { color: '#F1F5F9' }, title: { display: true, text: 'คะแนน (เต็ม 10)' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderChart5(data) {
+            const ctx = document.getElementById('chart5Viewers').getContext('2d');
+            if (chart5) chart5.destroy();
+
+            chart5 = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.year),
+                    datasets: [{
+                        label: 'Watchers เฉลี่ย (บัญชี)',
+                        data: data.map(d => d.watchers),
+                        borderColor: '#4A7C9B',
+                        backgroundColor: 'rgba(74, 124, 155, 0.2)',
+                        pointBackgroundColor: '#4A7C9B',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `ผู้ติดตามเฉลี่ย: ${ctx.parsed.y.toLocaleString()} บัญชี`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'จำนวนบัญชี (Watchers)' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderChart6() {
+            const ctx = document.getElementById('chart6Forecast').getContext('2d');
+            if (chart6) chart6.destroy();
+
+            const allYears = [...yearlyData.map(d => d.year), 2027, 2028];
+            const actualSeries = [...yearlyData.map(d => d.series), null, null];
+            const forecastSeries = [...Array(yearlyData.length - 1).fill(null), 75, 87, 94];
+
+            // คำนวณจุดเส้นแนวโน้มเชิงเส้น (Slope = 7.318, Intercept = -14747.8)
+            const trendLine = allYears.map(yr => Number((7.3182 * yr - 14747.82).toFixed(1)));
+
+            chart6 = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allYears,
+                    datasets: [
+                        {
+                            label: 'ข้อมูลจริง (2016–2026)',
+                            data: actualSeries,
+                            borderColor: '#52796F',
+                            backgroundColor: '#52796F',
+                            pointRadius: 5,
+                            borderWidth: 2.5,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'ค่าพยากรณ์ (2027–2028)',
+                            data: forecastSeries,
+                            borderColor: '#E07A5F',
+                            backgroundColor: '#E07A5F',
+                            borderDash: [4, 4],
+                            pointStyle: 'rectRot',
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'เส้นแนวโน้มเชิงเส้น (Trendline)',
+                            data: trendLine,
+                            borderColor: '#94A3B8',
+                            borderDash: [6, 6],
+                            pointRadius: 0,
+                            borderWidth: 1.5,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)} เรื่อง`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'จำนวนเรื่อง' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 5. อัปเดตตารางข้อมูลทั้ง 3 แท็บ
+        function renderTables(yData, sData, cData) {
+            // แท็บ 1: รายปี + พยากรณ์
+            const tbodyY = document.getElementById('tbodyYearly');
+            let htmlY = '';
+            yData.forEach(d => {
+                htmlY += `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${d.year}</td>
+                        <td class="py-2.5 px-4">${d.series} เรื่อง</td>
+                        <td class="py-2.5 px-4">${d.mdl.toFixed(2)} / 10</td>
+                        <td class="py-2.5 px-4">${d.watchers ? d.watchers.toLocaleString() + ' บัญชี' : '<span class="text-slate-400 italic">รอสรุปผลสิ้นปี</span>'}</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600">${d.status}</span></td>
+                    </tr>
+                `;
+            });
+            forecastData.forEach(f => {
+                htmlY += `
+                    <tr class="bg-orange-50/30 hover:bg-orange-50/60 transition-colors">
+                        <td class="py-2.5 px-4 font-bold text-[#E07A5F]">${f.year}</td>
+                        <td class="py-2.5 px-4 font-bold text-[#E07A5F]">${f.series} เรื่อง (คาดการณ์)</td>
+                        <td class="py-2.5 px-4 text-slate-400">-</td>
+                        <td class="py-2.5 px-4 text-slate-400">-</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 text-xs rounded-full bg-orange-100 text-[#C85A3B] font-medium">${f.status}</span></td>
+                    </tr>
+                `;
+            });
+            tbodyY.innerHTML = htmlY;
+
+            // แท็บ 2: ค่ายผู้ผลิต
+            const tbodyS = document.getElementById('tbodyStudios');
+            const totalTop10 = studioData.reduce((acc, cur) => acc + cur.count, 0);
+            tbodyS.innerHTML = sData.map((s, idx) => {
+                const pct = ((s.count / totalTop10) * 100).toFixed(1);
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-4 font-semibold text-slate-500">#${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800 flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full inline-block" style="background-color: ${s.color}"></span>
+                            ${s.name}
+                        </td>
+                        <td class="py-2.5 px-4 font-medium">${s.count} เรื่อง</td>
+                        <td class="py-2.5 px-4 text-slate-600">${pct}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // แท็บ 3: ช่องทางออกอากาศ
+            const tbodyC = document.getElementById('tbodyChannels');
+            tbodyC.innerHTML = cData.map((c, idx) => {
+                const badgeClass = c.type === 'ออนไลน์'
+                    ? 'bg-rose-50 text-[#C84B59] border border-rose-200/60'
+                    : 'bg-blue-50 text-[#2B4C7E] border border-blue-200/60';
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-4 font-semibold text-slate-500">#${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${c.name}</td>
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 text-xs font-medium rounded-full ${badgeClass}">${c.type}</span></td>
+                        <td class="py-2.5 px-4 font-medium">${c.count} เรื่อง</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 6. ฟังก์ชันสลับแท็บตาราง
+        function switchTab(tabId) {
+            const tabs = ['tabYearly', 'tabStudios', 'tabChannels'];
+            tabs.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                const btn = document.getElementById('btn-' + id);
+                btn.classList.remove('bg-[#2B4C7E]', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+            activeBtn.classList.add('bg-[#2B4C7E]', 'text-white');
+        }
+
+        // 7. ฟังก์ชันรีเซ็ตตัวกรอง
+        function resetFilters() {
+            document.getElementById('startYear').value = 2016;
+            document.getElementById('endYear').value = 2026;
+            document.getElementById('channelFilter').value = 'ALL';
+            document.getElementById('studioLimit').value = 10;
+            updateDashboard();
+            showToast('รีเซ็ตตัวกรองกลับสู่ค่าเริ่มต้นแล้ว');
+        }
+
+        // 8. ฟังก์ชันส่งออกข้อมูลเป็นไฟล์ CSV
+        function exportCSV() {
+            let csvContent = "\uFEFF"; // รองรับภาษาไทยใน Excel (UTF-8 BOM)
+            csvContent += "ปี (ค.ศ.),จำนวนซีรีส์ (เรื่อง),คะแนนรีวิวเฉลี่ย (MDL),จำนวนผู้ชมเฉลี่ย (Watchers),สถานะ\n";
+
+            yearlyData.forEach(d => {
+                csvContent += `${d.year},${d.series},${d.mdl},${d.watchers || ''},${d.status}\n`;
+            });
+            forecastData.forEach(f => {
+                csvContent += `${f.year},${f.series},,,${f.status}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "The_Rise_of_Thai_BL_Summary.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('ดาวน์โหลดไฟล์ The_Rise_of_Thai_BL_Summary.csv สำเร็จ!');
+        }
+
+        // 9. แสดงแถบแจ้งเตือน (Toast)
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // เรียกใช้งานเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener('DOMContentLoaded', () => {
+            initYearSelectors();
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
