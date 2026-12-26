@@ -176,8 +176,6 @@ with tab3:
     """)
     
 
----
-
 ### ส่วนที่ 2: วิธีรัน Streamlit ใน Google Colab
 
 1. ตรวจสอบว่าได้อัปโหลดไฟล์ `thaibl_dataset.xlsx` ไว้ในโฟลเดอร์ไฟล์ของ Colab แล้ว
