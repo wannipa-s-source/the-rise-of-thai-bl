@@ -70,10 +70,11 @@ def load_and_clean_data(file_path):
             return 'ทีวีดิจิทัล'
         return 'ออนไลน์'
 
-    # หาชื่อคอลัมน์ช่องทาง
+    # หาชื่อคอลัมน์ช่องทางและป้องกันชื่อคอลัมน์ซ้ำ
     ch_col = df_channel.columns[0]
     df_channel['ประเภทช่องทาง'] = df_channel[ch_col].apply(classify_channel)
-    df_channel.rename(columns={ch_col: 'ชื่อแพลตฟอร์ม / ช่อง'}, inplace=True)
+    if ch_col != 'ชื่อแพลตฟอร์ม / ช่อง':
+        df_channel.rename(columns={ch_col: 'ชื่อแพลตฟอร์ม / ช่อง'}, inplace=True)
 
     # รวมข้อมูลรายปี (Series + Popularity + Viewership)
     df_yearly = df_series[['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']].copy()
@@ -201,7 +202,7 @@ k5.metric("🚀 ค่าพยากรณ์ปี 2028", f"{pred_2028} เร
 
 st.divider()
 
-# 9. แสดงกราฟทั้ง 6 กราฟ (จัดวาง 2 คอลัมน์ให้ดูง่ายเหมือน Dashboard)
+# 9. แสดงกราฟทั้ง 6 กราฟ
 row1_col1, row1_col2 = st.columns(2)
 
 with row1_col1:
@@ -239,10 +240,17 @@ row2_col1, row2_col2 = st.columns(2)
 with row2_col1:
     st.subheader("3. จำนวนซีรีส์แยกตามช่องทาง/แพลตฟอร์ม")
     st.caption("เปรียบเทียบสัดส่วนการออกอากาศระหว่างสตรีมมิ่งและทีวีดิจิทัล (มิติที่ 3)")
-    df_c_plot = df_c_filt.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=True).tail(10)
-    colors_c = ['#4A6FA5' if t == 'ออนไลน์' else '#E08E6D' for t in df_c_plot['ประเภทช่องทาง']]
+    
+    # ป้องกัน Error กรณีไม่มีคอลัมน์ 'ประเภทช่องทาง' หรือชื่อซ้ำ
+    df_c_plot = df_c_filt.copy()
+    if 'ประเภทช่องทาง' not in df_c_plot.columns:
+        df_c_plot['ประเภทช่องทาง'] = 'ออนไลน์'
+        
+    df_c_plot = df_c_plot.dropna(subset=['จำนวนเรื่อง_ตัวเลข']).sort_values('จำนวนเรื่อง_ตัวเลข', ascending=True).tail(10)
+    colors_c = ['#4A6FA5' if str(t) == 'ออนไลน์' else '#E08E6D' for t in df_c_plot['ประเภทช่องทาง'].values]
+    
     fig3, ax3 = plt.subplots(figsize=(7, 4))
-    ax3.barh(df_c_plot['ชื่อแพลตฟอร์ม / ช่อง'], df_c_plot['จำนวนเรื่อง_ตัวเลข'], color=colors_c, alpha=0.9)
+    ax3.barh(df_c_plot['ชื่อแพลตฟอร์ม / ช่อง'].astype(str), df_c_plot['จำนวนเรื่อง_ตัวเลข'], color=colors_c, alpha=0.9)
     for idx, val in enumerate(df_c_plot['จำนวนเรื่อง_ตัวเลข']):
         if pd.notna(val):
             ax3.text(val + 0.5, idx, f'{val:.0f}', va='center', fontsize=8, fontweight='bold')
