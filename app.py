@@ -49,9 +49,14 @@ def load_and_clean_data(file_path):
     df_pop     = pd.read_excel(xls, sheet_name='Popularity')
     df_viewers = pd.read_excel(xls, sheet_name='Viewership')
 
+    # ล้างชื่อคอลัมน์ ลบแถวซ้ำ และลบคอลัมน์ชื่อซ้ำ
+    cleaned_dfs = []
     for df in [df_series, df_studio, df_channel, df_pop, df_viewers]:
         df.columns = df.columns.str.replace('\n', '').str.strip()
+        df = df.loc[:, ~df.columns.duplicated()].copy()
         df.drop_duplicates(inplace=True)
+        cleaned_dfs.append(df)
+    df_series, df_studio, df_channel, df_pop, df_viewers = cleaned_dfs
 
     df_series['จำนวนเรื่อง_เฉลี่ย'] = df_series['จำนวนเรื่อง'].apply(parse_range_to_mean)
     df_studio['จำนวนเรื่องสะสม'] = pd.to_numeric(df_studio['จำนวนเรื่องสะสม'], errors='coerce')
@@ -70,11 +75,9 @@ def load_and_clean_data(file_path):
             return 'ทีวีดิจิทัล'
         return 'ออนไลน์'
 
-    # หาชื่อคอลัมน์ช่องทางและป้องกันชื่อคอลัมน์ซ้ำ
     ch_col = df_channel.columns[0]
-    df_channel['ประเภทช่องทาง'] = df_channel[ch_col].apply(classify_channel)
-    if ch_col != 'ชื่อแพลตฟอร์ม / ช่อง':
-        df_channel.rename(columns={ch_col: 'ชื่อแพลตฟอร์ม / ช่อง'}, inplace=True)
+    df_channel['ชื่อช่องทาง_แสดงผล'] = df_channel[ch_col].astype(str)
+    df_channel['ประเภทช่องทาง'] = df_channel['ชื่อช่องทาง_แสดงผล'].apply(classify_channel)
 
     # รวมข้อมูลรายปี (Series + Popularity + Viewership)
     df_yearly = df_series[['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']].copy()
@@ -226,8 +229,8 @@ with row1_col2:
     df_s_plot = df_s_filt.sort_values('จำนวนเรื่องสะสม', ascending=True)
     colors_s = [get_studio_color(x) for x in df_s_plot['ค่ายผู้ผลิต']]
     fig2, ax2 = plt.subplots(figsize=(7, 4))
-    ax2.barh(df_s_plot['ค่ายผู้ผลิต'], df_s_plot['จำนวนเรื่องสะสม'], color=colors_s, alpha=0.92)
-    for idx, val in enumerate(df_s_plot['จำนวนเรื่องสะสม']):
+    ax2.barh(df_s_plot['ค่ายผู้ผลิต'].astype(str).tolist(), df_s_plot['จำนวนเรื่องสะสม'].astype(float).tolist(), color=colors_s, alpha=0.92)
+    for idx, val in enumerate(df_s_plot['จำนวนเรื่องสะสม'].astype(float).tolist()):
         ax2.text(val + 0.6, idx, f'{int(val)} เรื่อง', va='center', fontsize=8, fontweight='bold')
     ax2.set_xlabel('จำนวนเรื่องสะสม')
     ax2.set_xlim(0, df_s_plot['จำนวนเรื่องสะสม'].max() + 10)
@@ -240,20 +243,15 @@ row2_col1, row2_col2 = st.columns(2)
 with row2_col1:
     st.subheader("3. จำนวนซีรีส์แยกตามช่องทาง/แพลตฟอร์ม")
     st.caption("เปรียบเทียบสัดส่วนการออกอากาศระหว่างสตรีมมิ่งและทีวีดิจิทัล (มิติที่ 3)")
-    
-    # ป้องกัน Error กรณีไม่มีคอลัมน์ 'ประเภทช่องทาง' หรือชื่อซ้ำ
-    df_c_plot = df_c_filt.copy()
-    if 'ประเภทช่องทาง' not in df_c_plot.columns:
-        df_c_plot['ประเภทช่องทาง'] = 'ออนไลน์'
-        
-    df_c_plot = df_c_plot.dropna(subset=['จำนวนเรื่อง_ตัวเลข']).sort_values('จำนวนเรื่อง_ตัวเลข', ascending=True).tail(10)
-    colors_c = ['#4A6FA5' if str(t) == 'ออนไลน์' else '#E08E6D' for t in df_c_plot['ประเภทช่องทาง'].values]
+    df_c_plot = df_c_filt.dropna(subset=['จำนวนเรื่อง_ตัวเลข']).sort_values('จำนวนเรื่อง_ตัวเลข', ascending=True).tail(10)
+    labels_c = df_c_plot['ชื่อช่องทาง_แสดงผล'].astype(str).tolist()
+    values_c = df_c_plot['จำนวนเรื่อง_ตัวเลข'].astype(float).tolist()
+    colors_c = ['#4A6FA5' if str(t) == 'ออนไลน์' else '#E08E6D' for t in df_c_plot['ประเภทช่องทาง'].tolist()]
     
     fig3, ax3 = plt.subplots(figsize=(7, 4))
-    ax3.barh(df_c_plot['ชื่อแพลตฟอร์ม / ช่อง'].astype(str), df_c_plot['จำนวนเรื่อง_ตัวเลข'], color=colors_c, alpha=0.9)
-    for idx, val in enumerate(df_c_plot['จำนวนเรื่อง_ตัวเลข']):
-        if pd.notna(val):
-            ax3.text(val + 0.5, idx, f'{val:.0f}', va='center', fontsize=8, fontweight='bold')
+    ax3.barh(labels_c, values_c, color=colors_c, alpha=0.9)
+    for idx, val in enumerate(values_c):
+        ax3.text(val + 0.5, idx, f'{val:.0f}', va='center', fontsize=8, fontweight='bold')
     ax3.set_xlabel('จำนวนเรื่องที่ออกอากาศ')
     ax3.grid(axis='x', linestyle='--', alpha=0.4)
     plt.tight_layout()
@@ -332,4 +330,13 @@ with tab_s:
 with tab_c:
     df_c_disp = df_c_filt.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=False).reset_index(drop=True)
     df_c_disp.insert(0, 'อันดับ', range(1, len(df_c_disp) + 1))
-    st.dataframe(df_c_disp[['อันดับ', 'ชื่อแพลตฟอร์ม / ช่อง', 'ประเภทช่องทาง', 'จำนวนเรื่อง_ตัวเลข']].rename(columns={'จำนวนเรื่อง_ตัวเลข': 'จำนวนเรื่องที่ออกอากาศ'}), use_container_width=True, hide_index=True)
+    st.dataframe(
+        df_c_disp[['อันดับ', 'ชื่อช่องทาง_แสดงผล', 'ประเภทช่องทาง', 'จำนวนเรื่อง_ตัวเลข']].rename(
+            columns={
+                'ชื่อช่องทาง_แสดงผล': 'ชื่อแพลตฟอร์ม / ช่อง',
+                'จำนวนเรื่อง_ตัวเลข': 'จำนวนเรื่องที่ออกอากาศ'
+            }
+        ),
+        use_container_width=True,
+        hide_index=True
+    )
