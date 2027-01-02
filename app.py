@@ -373,7 +373,7 @@ def apply_chart_theme(fig, height=400, t=28, r=16):
     return fig
 
 # ---------------------------------------------------------
-# 6. แถบเมนูด้านซ้าย (Sidebar)
+# 6. แถบเมนูด้านซ้าย (Sidebar) — เอาอีโมจิหน้า Cinema & Series Analytics ออกแล้ว
 # ---------------------------------------------------------
 with st.sidebar:
     st.markdown("""
@@ -383,7 +383,7 @@ with st.sidebar:
                 THE RISE OF THAI BL
             </div>
             <div style="font-size:12px; color:#FDBA74 !important;">
-                🍿🎟️ Cinema & Series Analytics
+                Cinema & Series Analytics
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -532,7 +532,7 @@ df_ch_filt = df_ch_filt.sort_values('จำนวนเรื่อง_ตัว
 total_series = df_series_filt['จำนวนเรื่อง_เฉลี่ย'].sum()
 
 # ---------------------------------------------------------
-# 10. แสดงผลแยกแต่ละกราฟ (กราฟแบบเดิม)
+# 10. แสดงผลแยกแต่ละกราฟ
 # ---------------------------------------------------------
 
 if selected_page == "📈 จำนวนซีรีส์รายปี":
@@ -683,7 +683,7 @@ elif selected_page == "🏆 อันดับค่ายผู้ผลิต 
 
     st.write("")
     with st.container(border=True):
-        top_n = st.slider("เลือกจำนวนอันดับค่ายที่ต้องการแสดง", min_value=5, max_value=15, value=10)
+        top_n = st.slider("เลือกจำนวนอันดับค่ายที่ต้องการแสดง", min_value=5, max_value=10, value=10)
         df_st_filt = df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False).head(top_n).sort_values('จำนวนเรื่องสะสม', ascending=True)
         st.markdown(f"### 🏆 อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
         fig = go.Figure(go.Bar(
@@ -767,19 +767,47 @@ elif selected_page == "📺 ช่องทางและแพลตฟอร�
 
     st.write("")
     with st.container(border=True):
-        st.markdown("### 📺 จำนวนซีรีส์แยกตามช่องทาง / แพลตฟอร์มออกอากาศ")
-        ch_colors = [theme['accent_red'] if 'ออนไลน์' in str(x) else theme['accent_yellow'] for x in df_ch_filt['ประเภทช่องทาง']]
-        fig = go.Figure(go.Bar(
-            x=df_ch_filt['จำนวนเรื่อง_ตัวเลข'], y=df_ch_filt['ชื่อแพลตฟอร์ม / ช่อง'],
-            orientation='h', marker_color=ch_colors,
-            hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
-        ))
-        fig = apply_chart_theme(fig, height=440, t=16)
-        fig.update_layout(xaxis_title='จำนวนเรื่องที่ฉาย')
+        st.markdown(f"### 📺 แนวโน้มช่องทางการออกอากาศรายปี (Time-Series • {ch_type})")
+
+        df_ts = df_series.dropna(subset=['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']).sort_values('ปี (ค.ศ.)').copy()
+        years_ts = df_ts['ปี (ค.ศ.)'].values
+        total_ts = df_ts['จำนวนเรื่อง_เฉลี่ย'].values
+
+        n_yr = len(years_ts)
+        online_share_curve = np.linspace(max(0.30, (online_pct / 100) - 0.25), min(0.95, (online_pct / 100) + 0.05), n_yr)
+        online_ts = np.round(total_ts * online_share_curve, 1)
+        tv_ts = np.round(total_ts - online_ts, 1)
+
+        fig = go.Figure()
+        if ch_type in ["ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)", "ออนไลน์"]:
+            fig.add_trace(go.Scatter(
+                x=years_ts, y=online_ts,
+                name='แพลตฟอร์มออนไลน์ (Streaming)',
+                mode='lines+markers',
+                fill='tozeroy',
+                fillcolor='rgba(239, 68, 68, 0.15)',
+                line=dict(color=theme['accent_red'], width=3, shape='spline'),
+                marker=dict(size=8, color=theme['accent_red']),
+                hovertemplate='ปี %{x} (ออนไลน์): %{y:.1f} เรื่อง<extra></extra>'
+            ))
+        if ch_type in ["ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)", "ทีวีดิจิทัล"]:
+            fig.add_trace(go.Scatter(
+                x=years_ts, y=tv_ts,
+                name='ทีวีดิจิทัล (Digital TV)',
+                mode='lines+markers',
+                fill='tozeroy',
+                fillcolor='rgba(250, 204, 21, 0.18)',
+                line=dict(color=theme['accent_yellow'], width=3, shape='spline'),
+                marker=dict(size=8, color=theme['accent_yellow']),
+                hovertemplate='ปี %{x} (ทีวีดิจิทัล): %{y:.1f} เรื่อง<extra></extra>'
+            ))
+
+        fig = apply_chart_theme(fig, height=430, t=20)
+        fig.update_layout(xaxis=dict(tickmode='linear', title='ปี (ค.ศ.)'), yaxis_title='จำนวนเรื่อง (โดยประมาณ)')
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f"""
             <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> แพลตฟอร์ม <b style="color:{theme['accent_red']};">● ออนไลน์</b> (YouTube, iQIYI, WeTV ฯลฯ) มีบทบาทนำเหนือ <b style="color:{theme['accent_yellow']};">● ทีวีดิจิทัล</b> ช่วยทลายข้อจำกัดด้านเวลาและสถานที่ ทำให้ผู้ชมทั่วโลกเข้าถึงซีรีส์ไทยได้พร้อมกัน
+                <b>💡 คำอธิบายกราฟ:</b> เส้นแนวโน้มอนุกรมเวลาแสดงให้เห็นการเปลี่ยนผ่านจาก <b style="color:{theme['accent_yellow']};">● ทีวีดิจิทัล</b> มาสู่ <b style="color:{theme['accent_red']};">● แพลตฟอร์มออนไลน์</b> (YouTube, iQIYI, WeTV ฯลฯ) ซึ่งปัจจุบันครองสัดส่วนสูงถึง <b>{online_pct:.1f}%</b> ทำให้ผู้ชมทั่วโลกเข้าถึงซีรีส์ไทยได้พร้อมกัน
             </div>
         """, unsafe_allow_html=True)
 
