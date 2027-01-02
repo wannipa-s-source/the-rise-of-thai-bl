@@ -875,8 +875,8 @@ elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
             text=[f"{v:.2f}" for v in p_valid['MDL_Score_Avg']],
             textposition='top center',
             textfont=dict(size=12, color=theme['font_color']),
-            line=dict(color='#AB47BC', width=2.8, shape='linear'),
-            marker=dict(symbol='square', size=10, color='#AB47BC'),
+            line=dict(color=theme['accent_orange'], width=2.8, shape='linear'),
+            marker=dict(symbol='square', size=10, color=theme['accent_orange']),
             hovertemplate='ปี %{x}: %{y:.2f} / 10<extra></extra>'
         ))
         fig = apply_chart_theme(fig, height=430, t=28)
