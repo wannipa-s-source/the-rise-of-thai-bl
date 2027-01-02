@@ -67,7 +67,7 @@ else:
     }
 
 # ---------------------------------------------------------
-# 3. Custom CSS
+# 3. Custom CSS (แก้ keyboard_double เป็นลูกศร « / »)
 # ---------------------------------------------------------
 st.markdown(f"""
 <style>
@@ -85,6 +85,33 @@ st.markdown(f"""
     .stApp p, .stApp label, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stMarkdown {{
         color: {theme['text_main']};
         font-family: 'Sarabun', sans-serif;
+    }}
+
+    /* ===== แก้ปัญหา keyboard_double เป็นลูกศร ===== */
+    button[data-testid="stSidebarCollapseButton"] span,
+    button[data-testid="collapsedControl"] span,
+    [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
+    [data-testid="collapsedControl"] [data-testid="stIconMaterial"] {{
+        font-size: 0 !important;
+        visibility: hidden;
+    }}
+    button[data-testid="stSidebarCollapseButton"]::after {{
+        content: "«";
+        font-size: 26px;
+        font-weight: 800;
+        color: #FACC15;
+        visibility: visible;
+        display: inline-block;
+        line-height: 1;
+    }}
+    button[data-testid="collapsedControl"]::after {{
+        content: "»";
+        font-size: 26px;
+        font-weight: 800;
+        color: {theme['accent_orange']};
+        visibility: visible;
+        display: inline-block;
+        line-height: 1;
     }}
 
     /* ===== Sidebar Styling ===== */
@@ -152,7 +179,7 @@ st.markdown(f"""
         line-height: 1.1;
     }}
 
-    /* ===== การ์ด KPI 4 ใบ (สไตล์รูปที่ 1) ===== */
+    /* ===== การ์ด KPI 4 ใบ ===== */
     .kpi-card {{
         background-color: {theme['bg_card']};
         border: 1px solid {theme['border']};
@@ -167,7 +194,7 @@ st.markdown(f"""
     .kpi-sub {{ font-size: 12px; margin-top: 6px; font-weight: 600; }}
     .kpi-note {{ font-size: 11px; color: {theme['text_sub']}; margin-top: 2px; }}
 
-    /* ===== ตารางเปรียบเทียบและ Snapshot (สไตล์รูปที่ 2) ===== */
+    /* ===== ตารางเปรียบเทียบและ Snapshot ===== */
     .metric-table {{
         width: 100%;
         border-collapse: collapse;
@@ -218,7 +245,7 @@ st.markdown(f"""
     .cinema-art {{
         background: linear-gradient(135deg, #7A1A17 0%, #EA580C 55%, #F59E0B 100%);
         border-radius: 18px;
-        padding: 16px 20px;
+        padding: 14px 18px;
         color: #FFFFFF !important;
         text-align: center;
         box-shadow: 0 8px 20px rgba(122, 26, 23, 0.28);
@@ -237,7 +264,7 @@ st.markdown(f"""
         text-decoration: underline;
     }}
     .block-container {{
-        padding-top: 4rem !important;
+        padding-top: 3.8rem !important;
         padding-bottom: 2rem !important;
     }}
 </style>
@@ -283,22 +310,8 @@ except FileNotFoundError:
     st.stop()
 
 # ---------------------------------------------------------
-# 5. สีประจำค่ายผู้ผลิต & คำนวณโมเดล Linear Regression + Metrics
+# 5. คำนวณโมเดล Linear Regression + Metrics
 # ---------------------------------------------------------
-def get_studio_color(name):
-    name_upper = str(name).upper()
-    if 'GMMTV' in name_upper: return '#DC2626'
-    elif 'WABI SABI' in name_upper: return '#EA580C'
-    elif 'STAR HUNTER' in name_upper: return '#F59E0B'
-    elif 'COPY A' in name_upper: return '#991B1B'
-    elif 'ME MIND' in name_upper: return '#F97316'
-    elif 'MFLOW' in name_upper: return '#FB923C'
-    elif 'MANDEE' in name_upper or 'DOMUNDI' in name_upper: return '#EAB308'
-    elif 'IDOL FACTORY' in name_upper: return '#B91C1C'
-    elif 'BE ON CLOUD' in name_upper or 'CHANGE' in name_upper: return '#D97706'
-    elif 'NADAO' in name_upper: return '#FBBF24'
-    else: return '#FDBA74'
-
 df_reg = df_series.dropna(subset=['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']).sort_values('ปี (ค.ศ.)')
 x_all = df_reg['ปี (ค.ศ.)'].values
 y_all = df_reg['จำนวนเรื่อง_เฉลี่ย'].values
@@ -363,19 +376,19 @@ def apply_chart_theme(fig, height=400, t=28, r=16):
 with st.sidebar:
     st.markdown("""
         <div style="text-align:center; padding: 10px 4px 6px 4px;">
-            <div style="font-size:40px; margin-bottom:2px;">🎞️</div>
+            <div style="font-size:38px; margin-bottom:2px;">🎞️🎬</div>
             <div style="font-size:18px; font-weight:800; letter-spacing:0.6px; color:#FACC15 !important;">
                 THE RISE OF THAI BL
             </div>
             <div style="font-size:12px; color:#FDBA74 !important;">
-                🎬 Cinema & Series Analytics
+                🍿🎟️ Cinema & Series Analytics
             </div>
         </div>
     """, unsafe_allow_html=True)
 
     st.divider()
 
-    st.markdown("<div style='font-size:12px; color:#FDBA74 !important; font-weight:700; margin-bottom:6px;'>📊 เมนูเลือกกราฟที่ต้องการดู</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size:12px; color:#FDBA74 !important; font-weight:700; margin-bottom:6px;'>📽️ เมนูเลือกกราฟที่ต้องการดู</div>", unsafe_allow_html=True)
 
     menu_items = [
         "📈 จำนวนซีรีส์รายปี",
@@ -413,9 +426,9 @@ with st.sidebar:
     """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# 7. แถบบนสุดของพื้นที่หลัก (Breadcrumb + สวิตช์ Theme)
+# 7. แถบบนสุดของพื้นที่หลัก (Breadcrumb + ปุ่ม Theme เหลือแค่อีโมจิ)
 # ---------------------------------------------------------
-top_left, top_right = st.columns([7.5, 2.5])
+top_left, top_right = st.columns([8.8, 1.2])
 with top_left:
     st.markdown(f"""
         <div style="font-size:13px; color:{theme['text_sub']}; padding-top:6px;">
@@ -423,21 +436,21 @@ with top_left:
         </div>
     """, unsafe_allow_html=True)
 with top_right:
-    mode_text = "Theme: กลางคืนมืด 🌙" if st.session_state.dark_mode else "Theme: กลางวันสว่าง ☀️"
-    st.toggle(mode_text, value=st.session_state.dark_mode, on_change=toggle_theme, key="theme_switch")
+    theme_emoji = "🌙" if st.session_state.dark_mode else "☀️"
+    st.toggle(theme_emoji, value=st.session_state.dark_mode, on_change=toggle_theme, key="theme_switch")
 
 # ---------------------------------------------------------
-# 8. ส่วนหัว Hero Header + ภาพตกแต่งสไตล์ภาพยนตร์
+# 8. ส่วนหัว Hero Header + อีโมจิตกแต่งสไตล์ภาพยนตร์
 # ---------------------------------------------------------
 h_text, h_art = st.columns([7.2, 2.8])
 with h_text:
     st.markdown(f"""
         <div style="padding: 4px 0 8px 0;">
             <div style="font-size:12px; font-weight:700; color:{theme['accent_red']}; letter-spacing:1px;">
-                MINI PROJECT 1 • DATA VISUALIZATION & ANALYTICS
+                🎬 MINI PROJECT 1 • DATA VISUALIZATION & ANALYTICS
             </div>
             <div style="font-size:36px; font-weight:800; color:{theme['text_main']}; line-height:1.15; margin:4px 0;">
-                The Rise of Thai BL 🎬
+                The Rise of Thai BL 🎞️
             </div>
             <div style="font-size:15px; color:{theme['text_sub']};">
                 แดชบอร์ดวิเคราะห์การเติบโตของอุตสาหกรรมซีรีส์วายไทย และแบบจำลองพยากรณ์อนาคต ({all_years[0]}–2028)
@@ -447,21 +460,39 @@ with h_text:
 with h_art:
     st.markdown("""
         <div class="cinema-art">
-            <div style="font-size:38px; line-height:1.1;">🍿🎬🎞️</div>
-            <div style="font-size:13px; font-weight:800; margin-top:4px; color:#FEF08A !important;">THAI BL CINEMA ERA</div>
-            <div style="font-size:11px; color:#FFF7ED !important;">Soft Power • Streaming • Global</div>
+            <div style="font-size:34px; line-height:1.2;">🎬 🍿 🥤 🎟️ 📽️</div>
+            <div style="font-size:12.5px; font-weight:800; margin-top:4px; color:#FEF08A !important;">THAI BL CINEMA ERA</div>
+            <div style="font-size:11px; color:#FFF7ED !important;">🕶️ Soft Power • Streaming • Global</div>
         </div>
     """, unsafe_allow_html=True)
 
-# ตัวกรองช่วงปี & ปุ่มดาวน์โหลด CSV
+# ---------------------------------------------------------
+# 9. แถบตัวกรอง (ปรับให้เปลี่ยนแล้วกราฟและข้อมูลเปลี่ยนตามจริงทุกหน้า)
+# ---------------------------------------------------------
 with st.container(border=True):
-    f1, f2, f3, f4 = st.columns([2.2, 2.2, 2.6, 2.0])
+    f1, f2, f3, f4 = st.columns([2.2, 2.2, 2.8, 1.8])
     with f1:
-        start_y = st.selectbox("📅 ปีเริ่มต้น", all_years, index=0, format_func=lambda x: f"ค.ศ. {x}")
+        start_y = st.selectbox(
+            "📅 ปีเริ่มต้น",
+            all_years,
+            index=0,
+            format_func=lambda x: f"ค.ศ. {x}",
+            disabled=selected_page in ["🏆 อันดับค่ายผู้ผลิต (Top Studios)", "📺 ช่องทางและแพลตฟอร์ม"]
+        )
     with f2:
-        end_y = st.selectbox("📅 ปีสิ้นสุด", all_years, index=len(all_years)-1, format_func=lambda x: f"ค.ศ. {x}")
+        end_y = st.selectbox(
+            "📅 ปีสิ้นสุด",
+            all_years,
+            index=len(all_years)-1,
+            format_func=lambda x: f"ค.ศ. {x}",
+            disabled=selected_page in ["🏆 อันดับค่ายผู้ผลิต (Top Studios)", "📺 ช่องทางและแพลตฟอร์ม"]
+        )
     with f3:
-        ch_type = st.selectbox("📺 ประเภทช่องทาง", ["ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)", "ออนไลน์", "ทีวีดิจิทัล"])
+        ch_type = st.selectbox(
+            "📺 ประเภทช่องทาง",
+            ["ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)", "ออนไลน์", "ทีวีดิจิทัล"],
+            disabled=selected_page not in ["📺 ช่องทางและแพลตฟอร์ม", "📁 ตารางข้อมูลเชิงลึก (Explorer)"]
+        )
     with f4:
         csv_data = df_series.to_csv(index=False).encode('utf-8-sig')
         st.write("")
@@ -476,29 +507,32 @@ df_pop_filt = df_pop[(df_pop['ปี (ค.ศ.)'] >= start_y) & (df_pop['ปี 
 df_ch_filt = df_channel.copy()
 if ch_type != "ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)":
     df_ch_filt = df_ch_filt[df_ch_filt['ประเภทช่องทาง'].astype(str).str.contains(ch_type)]
-df_ch_filt = df_ch_filt.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=True).tail(10)
+df_ch_filt = df_ch_filt.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=False)
 
 total_series = df_series_filt['จำนวนเรื่อง_เฉลี่ย'].sum()
-top_studio_row = df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False).iloc[0]
 
 # ---------------------------------------------------------
-# 9. แสดงผลแยกแต่ละกราฟ พร้อม KPI 4 ใบ & ตารางเปรียบเทียบ/Snapshot
+# 10. แสดงผลแยกแต่ละกราฟ — ทุกกราฟเป็น Line Chart
 # ---------------------------------------------------------
 
 if selected_page == "📈 จำนวนซีรีส์รายปี":
     s_valid = df_series_filt.dropna(subset=['จำนวนเรื่อง_เฉลี่ย'])
-    latest_yr = int(s_valid['ปี (ค.ศ.)'].iloc[-1]) if not s_valid.empty else "-"
-    latest_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].iloc[-1] if not s_valid.empty else 0
+    if s_valid.empty:
+        st.warning("ไม่มีข้อมูลในช่วงปีที่เลือก กรุณาปรับช่วงปีใหม่")
+        st.stop()
+
+    latest_yr = int(s_valid['ปี (ค.ศ.)'].iloc[-1])
+    latest_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].iloc[-1]
     prev_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].iloc[-2] if len(s_valid) >= 2 else latest_cnt
     yoy_pct = ((latest_cnt - prev_cnt) / prev_cnt * 100) if prev_cnt else 0
-    max_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmax()] if not s_valid.empty else None
-    min_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmin()] if not s_valid.empty else None
-    avg_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].mean() if not s_valid.empty else 0
+    max_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmax()]
+    min_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmin()]
+    avg_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].mean()
 
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
-                <div class="strip-label">📊 จำนวนซีรีส์รวม ({start_y}–{end_y})</div>
+                <div class="strip-label">🎞️ จำนวนซีรีส์รวม ({start_y}–{end_y})</div>
                 <div style="font-size:13px; color:{theme['text_sub']}; margin-top:2px;">
                     สะสมตลอดช่วงปีที่เลือก • เติบโตเฉลี่ย +{slope:.2f} เรื่อง/ปี
                 </div>
@@ -510,7 +544,6 @@ if selected_page == "📈 จำนวนซีรีส์รายปี":
         </div>
     """, unsafe_allow_html=True)
 
-    # KPI 4 ใบ (สไตล์รูปที่ 1)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"""
@@ -550,24 +583,23 @@ if selected_page == "📈 จำนวนซีรีส์รายปี":
     st.write("")
     with st.container(border=True):
         st.markdown(f"### 📈 การเติบโตของจำนวนซีรีส์ Thai BL รายปี ({start_y}–{end_y})")
-        fig = go.Figure()
-        fig.add_trace(go.Bar(
-            x=df_series_filt['ปี (ค.ศ.)'], y=df_series_filt['จำนวนเรื่อง_เฉลี่ย'],
-            name='จำนวนซีรีส์ (เรื่อง)', marker_color=theme['accent_orange'],
+        fig = go.Figure(go.Scatter(
+            x=s_valid['ปี (ค.ศ.)'],
+            y=s_valid['จำนวนเรื่อง_เฉลี่ย'],
+            name='จำนวนซีรีส์ (เรื่อง)',
+            mode='lines+markers',
+            fill='tozeroy',
+            fillcolor='rgba(234, 88, 12, 0.14)',
+            line=dict(color=theme['accent_red'], width=3.5, shape='spline'),
+            marker=dict(size=10, color=theme['accent_yellow'], line=dict(color=theme['accent_red'], width=2)),
             hovertemplate='ปี %{x}: %{y:.0f} เรื่อง<extra></extra>'
-        ))
-        fig.add_trace(go.Scatter(
-            x=df_series_filt['ปี (ค.ศ.)'], y=df_series_filt['จำนวนเรื่อง_เฉลี่ย'],
-            name='เส้นแนวโน้ม', mode='lines+markers',
-            line=dict(color=theme['accent_red'], width=3, shape='spline'),
-            marker=dict(size=9, color=theme['accent_yellow'], line=dict(color=theme['accent_red'], width=2))
         ))
         fig = apply_chart_theme(fig, height=400)
         fig.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f"""
             <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> ปริมาณการผลิตซีรีส์วายไทยเติบโตอย่างก้าวกระโดดในช่วงปี 2020–2022 และยังคงขยายตัวต่อเนื่องจนแตะระดับสูงสุดในปี {int(max_row['ปี (ค.ศ.)'])} ที่ <b>{max_row['จำนวนเรื่อง_เฉลี่ย']:,.0f} เรื่อง</b> รวมทั้งสิ้น <b>{total_series:,.0f} เรื่อง</b> (เติบโตเฉลี่ย <b>+{slope:.2f} เรื่อง/ปี</b>)
+                <b>💡 คำอธิบายกราฟ:</b> ปริมาณการผลิตซีรีส์วายไทยเติบโตอย่างก้าวกระโดดในช่วงปี 2020–2022 และแตะระดับสูงสุดในปี {int(max_row['ปี (ค.ศ.)'])} ที่ <b>{max_row['จำนวนเรื่อง_เฉลี่ย']:,.0f} เรื่อง</b> รวมทั้งสิ้น <b>{total_series:,.0f} เรื่อง</b> ในช่วงปี {start_y}–{end_y}
             </div>
         """, unsafe_allow_html=True)
 
@@ -578,6 +610,8 @@ elif selected_page == "🏆 อันดับค่ายผู้ผลิต 
     top2 = st_sorted.iloc[1] if len(st_sorted) > 1 else top1
     top1_share = (top1['จำนวนเรื่องสะสม'] / total_st_series * 100) if total_st_series else 0
     avg_st = st_sorted['จำนวนเรื่องสะสม'].mean()
+
+    st.info("ℹ️ ข้อมูลค่ายผู้ผลิตเป็นยอดสะสมรวมทั้งหมด (ไม่แยกตามรายปี)")
 
     st.markdown(f"""
         <div class="highlight-strip">
@@ -631,18 +665,22 @@ elif selected_page == "🏆 อันดับค่ายผู้ผลิต 
     st.write("")
     with st.container(border=True):
         top_n = st.slider("เลือกจำนวนอันดับค่ายที่ต้องการแสดง", min_value=5, max_value=15, value=10)
-        df_st_filt = st_sorted.head(top_n).sort_values('จำนวนเรื่องสะสม', ascending=True)
-        st.markdown(f"### 🏆 อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
-        fig = go.Figure(go.Bar(
-            x=df_st_filt['จำนวนเรื่องสะสม'], y=df_st_filt['ค่ายผู้ผลิต'],
-            orientation='h', marker_color=[get_studio_color(x) for x in df_st_filt['ค่ายผู้ผลิต']],
-            hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
+        df_st_filt = st_sorted.head(top_n)
+        st.markdown(f"### 🏆 กราฟเส้นอันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
+        fig = go.Figure(go.Scatter(
+            x=df_st_filt['ค่ายผู้ผลิต'],
+            y=df_st_filt['จำนวนเรื่องสะสม'],
+            mode='lines+markers',
+            fill='tozeroy',
+            fillcolor='rgba(249, 115, 22, 0.14)',
+            line=dict(color=theme['accent_orange'], width=3.5),
+            marker=dict(size=10, color=theme['accent_red'], line=dict(color=theme['accent_yellow'], width=2)),
+            hovertemplate='%{x}: %{y:.0f} เรื่อง<extra></extra>'
         ))
         fig = apply_chart_theme(fig, height=400, t=16)
-        fig.update_layout(xaxis_title='จำนวนเรื่องสะสม')
+        fig.update_layout(yaxis_title='จำนวนเรื่องสะสม', xaxis_tickangle=-25)
         st.plotly_chart(fig, use_container_width=True)
 
-    # ตาราง Snapshot ส่วนแบ่งตลาด 3 อันดับแรก (สไตล์รูปที่ 2)
     c_left, c_right = st.columns([6, 4])
     with c_left:
         with st.container(border=True):
@@ -673,10 +711,20 @@ elif selected_page == "📺 ช่องทางและแพลตฟอร�
     tv_total = df_channel[df_channel['ประเภทช่องทาง'].astype(str).str.contains('ทีวีดิจิทัล')]['จำนวนเรื่อง_ตัวเลข'].sum()
     all_ch_total = online_total + tv_total
     online_pct = (online_total / all_ch_total * 100) if all_ch_total else 0
-    top_ch = df_channel.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=False).iloc[0]
+
+    filt_total = df_ch_filt['จำนวนเรื่อง_ตัวเลข'].sum()
+    top_ch = df_ch_filt.iloc[0] if not df_ch_filt.empty else None
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">📺 จำนวนรวมที่กรอง</div>
+                <div class="kpi-value">{filt_total:,.0f} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">ประเภท: {ch_type}</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k2:
         st.markdown(f"""
             <div class="kpi-card">
                 <div class="kpi-title">● แพลตฟอร์มออนไลน์</div>
@@ -684,7 +732,7 @@ elif selected_page == "📺 ช่องทางและแพลตฟอร�
                 <div class="kpi-sub" style="color:{theme['accent_red']};">สัดส่วน {online_pct:.1f}%</div>
             </div>
         """, unsafe_allow_html=True)
-    with k2:
+    with k3:
         st.markdown(f"""
             <div class="kpi-card">
                 <div class="kpi-title">● ทีวีดิจิทัล</div>
@@ -692,53 +740,54 @@ elif selected_page == "📺 ช่องทางและแพลตฟอร�
                 <div class="kpi-sub" style="color:{theme['accent_yellow']};">สัดส่วน {100-online_pct:.1f}%</div>
             </div>
         """, unsafe_allow_html=True)
-    with k3:
-        st.markdown(f"""
-            <div class="kpi-card">
-                <div class="kpi-title">🏆 ช่องทางอันดับ 1</div>
-                <div class="kpi-value">{top_ch['ชื่อแพลตฟอร์ม / ช่อง']}</div>
-                <div class="kpi-sub" style="color:{theme['accent_orange']};">รวม {top_ch['จำนวนเรื่อง_ตัวเลข']:,.0f} เรื่อง</div>
-            </div>
-        """, unsafe_allow_html=True)
     with k4:
-        ratio = (online_total / tv_total) if tv_total else 0
+        top_name = top_ch['ชื่อแพลตฟอร์ม / ช่อง'] if top_ch is not None else "-"
+        top_val = f"{top_ch['จำนวนเรื่อง_ตัวเลข']:,.0f} เรื่อง" if top_ch is not None else "-"
         st.markdown(f"""
             <div class="kpi-card">
-                <div class="kpi-title">⚖️ อัตราส่วนออนไลน์ : ทีวี</div>
-                <div class="kpi-value">{ratio:.2f}x</div>
-                <div class="kpi-sub" style="color:{theme['text_sub']};">ออนไลน์สูงกว่าทีวีดิจิทัล</div>
+                <div class="kpi-title">🏆 อันดับ 1 (ตามตัวกรอง)</div>
+                <div class="kpi-value" style="font-size:20px;">{top_name}</div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">{top_val}</div>
             </div>
         """, unsafe_allow_html=True)
 
     st.write("")
     with st.container(border=True):
-        st.markdown("### 📺 จำนวนซีรีส์แยกตามช่องทาง / แพลตฟอร์มออกอากาศ")
-        ch_colors = [theme['accent_red'] if 'ออนไลน์' in str(x) else theme['accent_yellow'] for x in df_ch_filt['ประเภทช่องทาง']]
-        fig = go.Figure(go.Bar(
-            x=df_ch_filt['จำนวนเรื่อง_ตัวเลข'], y=df_ch_filt['ชื่อแพลตฟอร์ม / ช่อง'],
-            orientation='h', marker_color=ch_colors,
-            hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
+        st.markdown(f"### 📺 กราฟเส้นจำนวนซีรีส์แยกตามช่องทาง ({ch_type})")
+        fig = go.Figure(go.Scatter(
+            x=df_ch_filt['ชื่อแพลตฟอร์ม / ช่อง'],
+            y=df_ch_filt['จำนวนเรื่อง_ตัวเลข'],
+            mode='lines+markers',
+            fill='tozeroy',
+            fillcolor='rgba(200, 30, 30, 0.12)',
+            line=dict(color=theme['accent_red'], width=3.5),
+            marker=dict(size=10, color=theme['accent_yellow'], line=dict(color=theme['accent_red'], width=2)),
+            hovertemplate='%{x}: %{y:.0f} เรื่อง<extra></extra>'
         ))
         fig = apply_chart_theme(fig, height=400, t=16)
-        fig.update_layout(xaxis_title='จำนวนเรื่องที่ฉาย')
+        fig.update_layout(yaxis_title='จำนวนเรื่องที่ฉาย', xaxis_tickangle=-25)
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f"""
             <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> แพลตฟอร์ม <b style="color:{theme['accent_red']};">● ออนไลน์</b> มีสัดส่วน <b>{online_pct:.1f}%</b> นำเหนือ <b style="color:{theme['accent_yellow']};">● ทีวีดิจิทัล</b> โดยช่องทางอันดับ 1 คือ <b>{top_ch['ชื่อแพลตฟอร์ม / ช่อง']}</b> ช่วยให้ผู้ชมทั่วโลกเข้าถึงซีรีส์ไทยได้พร้อมกัน
+                <b>💡 คำอธิบายกราฟ:</b> แพลตฟอร์มออนไลน์มีสัดส่วน <b>{online_pct:.1f}%</b> นำเหนือทีวีดิจิทัล โดยตอนนี้คุณกำลังดูข้อมูลประเภท <b>{ch_type}</b> รวมจำนวน <b>{filt_total:,.0f} เรื่อง</b>
             </div>
         """, unsafe_allow_html=True)
 
 elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
     p_valid = df_pop_filt.dropna(subset=['MDL_Score_Avg'])
-    max_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmax()] if not p_valid.empty else None
-    min_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmin()] if not p_valid.empty else None
-    avg_p = p_valid['MDL_Score_Avg'].mean() if not p_valid.empty else 0
-    latest_p = p_valid.iloc[-1] if not p_valid.empty else None
+    if p_valid.empty:
+        st.warning("ไม่มีข้อมูลคะแนนรีวิวในช่วงปีที่เลือก กรุณาปรับช่วงปีใหม่")
+        st.stop()
+
+    max_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmax()]
+    min_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmin()]
+    avg_p = p_valid['MDL_Score_Avg'].mean()
+    latest_p = p_valid.iloc[-1]
 
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
-                <div class="strip-label">⭐ คะแนนรีวิวเฉลี่ยสูงสุด (MyDramaList)</div>
+                <div class="strip-label">⭐ คะแนนรีวิวเฉลี่ยสูงสุด ({start_y}–{end_y})</div>
                 <div style="font-size:13px; color:{theme['text_sub']}; margin-top:2px;">
                     สะท้อนคุณภาพบท การแสดง และงานโปรดักชันที่สูงขึ้น
                 </div>
@@ -786,13 +835,13 @@ elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
 
     st.write("")
     with st.container(border=True):
-        st.markdown(f"### ⭐ แนวโน้มคะแนนรีวิวเฉลี่ยบน MyDramaList ({start_y}–{end_y})")
+        st.markdown(f"### ⭐ กราฟเส้นคะแนนรีวิวเฉลี่ยบน MyDramaList ({start_y}–{end_y})")
         fig = go.Figure(go.Scatter(
             x=p_valid['ปี (ค.ศ.)'], y=p_valid['MDL_Score_Avg'],
             mode='lines+markers', fill='tozeroy',
             fillcolor='rgba(245, 158, 11, 0.16)',
-            line=dict(color=theme['accent_yellow'], width=3, shape='spline'),
-            marker=dict(size=9, color=theme['accent_red'], line=dict(color='#FFFFFF', width=1.5)),
+            line=dict(color=theme['accent_yellow'], width=3.5, shape='spline'),
+            marker=dict(size=10, color=theme['accent_red'], line=dict(color='#FFFFFF', width=1.5)),
             hovertemplate='ปี %{x}: %{y:.2f} / 10<extra></extra>'
         ))
         fig = apply_chart_theme(fig, height=400, t=16)
@@ -800,7 +849,6 @@ elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
         st.plotly_chart(fig, use_container_width=True)
 
 elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2028)":
-    # แถบ Highlight Forecast (สไตล์รูปที่ 1)
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
@@ -816,7 +864,6 @@ elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2
         </div>
     """, unsafe_allow_html=True)
 
-    # KPI 4 ใบ (สไตล์รูปที่ 1)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"""
@@ -853,15 +900,19 @@ elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2
 
     st.write("")
     with st.container(border=True):
-        st.markdown(f"### 🔮 แบบจำลองพยากรณ์แนวโน้มอนาคต (Linear Regression • R² = {r2_score:.4f})")
+        st.markdown(f"### 🔮 แบบจำลองพยากรณ์แนวโน้มอนาคต ({start_y}–2028)")
+        s_valid_f = df_series_filt.dropna(subset=['จำนวนเรื่อง_เฉลี่ย'])
+        x_hist = s_valid_f['ปี (ค.ศ.)'].values
+        y_hist = s_valid_f['จำนวนเรื่อง_เฉลี่ย'].values
+
         x_future = np.array([x_all[-1], 2027, 2028])
         y_future = np.array([y_all[-1], pred_2027, pred_2028])
-        x_trend = np.append(x_all, [2027, 2028])
+        x_trend = np.append(x_hist, [2027, 2028]) if len(x_hist) > 0 else np.array([2027, 2028])
         y_trend = slope * x_trend + intercept
 
         fig = go.Figure()
         fig.add_trace(go.Scatter(
-            x=x_all, y=y_all, mode='lines+markers', name='ข้อมูลจริง (2016–2026)',
+            x=x_hist, y=y_hist, mode='lines+markers', name=f'ข้อมูลจริง ({start_y}–{end_y})',
             line=dict(color=theme['accent_yellow'], width=3), marker=dict(size=8, color=theme['accent_yellow'])
         ))
         fig.add_trace(go.Scatter(
@@ -877,7 +928,6 @@ elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2
         fig.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig, use_container_width=True)
 
-    # ส่วน Model Performance Comparison & Backtest Snapshot (สไตล์รูปที่ 2)
     m_left, m_right = st.columns([6, 4])
     with m_left:
         with st.container(border=True):
@@ -919,8 +969,8 @@ elif selected_page == "📁 ตารางข้อมูลเชิงลึ�
         st.markdown("### 📁 ตารางสำรวจข้อมูลเชิงลึก (Data Explorer)")
         tab_yr, tab_st, tab_ch = st.tabs(["สถิติรายปี & พยากรณ์", "อันดับค่ายผู้ผลิต", "ช่องทางออกอากาศ"])
         with tab_yr:
-            df_merge = df_series[['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']].merge(
-                df_pop[['ปี (ค.ศ.)', 'MDL_Score_Avg']], on='ปี (ค.ศ.)', how='left'
+            df_merge = df_series_filt[['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']].merge(
+                df_pop_filt[['ปี (ค.ศ.)', 'MDL_Score_Avg']], on='ปี (ค.ศ.)', how='left'
             )
             df_merge['สถานะข้อมูล'] = df_merge['ปี (ค.ศ.)'].apply(lambda y: "ข้อมูลจริง / กำลังฉาย" if y >= 2026 else "ข้อมูลจริง")
             df_future_rows = pd.DataFrame([
@@ -938,4 +988,4 @@ elif selected_page == "📁 ตารางข้อมูลเชิงลึ�
         with tab_st:
             st.dataframe(df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False), use_container_width=True, hide_index=True)
         with tab_ch:
-            st.dataframe(df_channel.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=False), use_container_width=True, hide_index=True)
+            st.dataframe(df_ch_filt, use_container_width=True, hide_index=True)
