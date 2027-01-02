@@ -21,7 +21,7 @@ def toggle_theme():
     st.session_state.dark_mode = not st.session_state.dark_mode
 
 # ---------------------------------------------------------
-# 2. ชุดสีธีม แดง - ส้ม - เหลือง (สีแถบซ้ายตามรูปที่ 3)
+# 2. ชุดสีธีม แดง - ส้ม - เหลือง (รองรับ กลางวันสว่าง / กลางคืนมืด)
 # ---------------------------------------------------------
 if st.session_state.dark_mode:
     theme = {
@@ -67,7 +67,7 @@ else:
     }
 
 # ---------------------------------------------------------
-# 3. Custom CSS จัดวางสไตล์ Editorial Dashboard + ภาพยนตร์
+# 3. Custom CSS
 # ---------------------------------------------------------
 st.markdown(f"""
 <style>
@@ -78,12 +78,16 @@ st.markdown(f"""
         color: {theme['text_main']};
         font-family: 'Sarabun', sans-serif;
     }}
+    header[data-testid="stHeader"] {{
+        background-color: {theme['bg_app']} !important;
+        color: {theme['text_main']} !important;
+    }}
     .stApp p, .stApp label, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stMarkdown {{
         color: {theme['text_main']};
         font-family: 'Sarabun', sans-serif;
     }}
 
-    /* ===== Sidebar Styling (ไล่เฉดแดงเลือดหมูตามรูปที่ 3) ===== */
+    /* ===== Sidebar Styling ===== */
     section[data-testid="stSidebar"] {{
         background: {theme['bg_sidebar']} !important;
         border-right: 1px solid rgba(255, 224, 194, 0.15);
@@ -120,7 +124,7 @@ st.markdown(f"""
         box-shadow: {theme['shadow']} !important;
     }}
 
-    /* ===== กล่อง Highlight Strip (สไตล์รูปที่ 2) ===== */
+    /* ===== Highlight Strip ===== */
     .highlight-strip {{
         background: {theme['hero_strip']};
         border: 1px solid {theme['hero_border']};
@@ -148,7 +152,7 @@ st.markdown(f"""
         line-height: 1.1;
     }}
 
-    /* ===== การ์ด KPI ===== */
+    /* ===== การ์ด KPI 4 ใบ (สไตล์รูปที่ 1) ===== */
     .kpi-card {{
         background-color: {theme['bg_card']};
         border: 1px solid {theme['border']};
@@ -157,10 +161,48 @@ st.markdown(f"""
         box-shadow: {theme['shadow']};
         height: 100%;
     }}
-    .kpi-title {{ font-size: 13px; color: {theme['text_sub']}; font-weight: 600; margin-bottom: 6px; }}
-    .kpi-value {{ font-size: 28px; color: {theme['text_main']}; font-weight: 800; line-height: 1.2; }}
-    .kpi-unit {{ font-size: 14px; color: {theme['text_sub']}; font-weight: 500; }}
+    .kpi-title {{ font-size: 13px; color: {theme['text_sub']}; font-weight: 600; margin-bottom: 8px; display:flex; align-items:center; gap:6px; }}
+    .kpi-value {{ font-size: 26px; color: {theme['text_main']}; font-weight: 800; line-height: 1.2; }}
+    .kpi-unit {{ font-size: 13px; color: {theme['text_sub']}; font-weight: 500; }}
     .kpi-sub {{ font-size: 12px; margin-top: 6px; font-weight: 600; }}
+    .kpi-note {{ font-size: 11px; color: {theme['text_sub']}; margin-top: 2px; }}
+
+    /* ===== ตารางเปรียบเทียบและ Snapshot (สไตล์รูปที่ 2) ===== */
+    .metric-table {{
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-size: 13px;
+    }}
+    .metric-table th {{
+        text-align: left;
+        color: {theme['text_sub']};
+        font-weight: 600;
+        padding: 8px 10px;
+        border-bottom: 1px solid {theme['border']};
+    }}
+    .metric-table td {{
+        padding: 10px;
+        border-bottom: 1px solid {theme['border']};
+        color: {theme['text_main']};
+    }}
+    .metric-table tr.highlight-row {{
+        background-color: {theme['bg_card_alt']};
+        font-weight: 700;
+    }}
+    .progress-track {{
+        width: 100%;
+        height: 10px;
+        background-color: {theme['border']};
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 12px 0;
+    }}
+    .progress-fill {{
+        height: 100%;
+        background: linear-gradient(90deg, {theme['accent_red']} 0%, {theme['accent_orange']} 60%, {theme['accent_yellow']} 100%);
+        border-radius: 10px;
+    }}
 
     /* ===== กล่องคำอธิบายกราฟ ===== */
     .insight-box {{
@@ -194,7 +236,10 @@ st.markdown(f"""
         color: #FCD34D !important;
         text-decoration: underline;
     }}
-    .block-container {{ padding-top: 1.3rem; padding-bottom: 2rem; }}
+    .block-container {{
+        padding-top: 4rem !important;
+        padding-bottom: 2rem !important;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -238,7 +283,7 @@ except FileNotFoundError:
     st.stop()
 
 # ---------------------------------------------------------
-# 5. สีประจำค่ายผู้ผลิต & คำนวณโมเดล Linear Regression
+# 5. สีประจำค่ายผู้ผลิต & คำนวณโมเดล Linear Regression + Metrics
 # ---------------------------------------------------------
 def get_studio_color(name):
     name_upper = str(name).upper()
@@ -260,7 +305,11 @@ y_all = df_reg['จำนวนเรื่อง_เฉลี่ย'].values
 
 slope, intercept = np.polyfit(x_all, y_all, 1)
 y_pred_train = slope * x_all + intercept
-ss_res = np.sum((y_all - y_pred_train) ** 2)
+errors = y_all - y_pred_train
+mae_val = np.mean(np.abs(errors))
+rmse_val = np.sqrt(np.mean(errors ** 2))
+mape_val = np.mean(np.abs(errors / np.where(y_all == 0, 1, y_all))) * 100
+ss_res = np.sum(errors ** 2)
 ss_tot = np.sum((y_all - np.mean(y_all)) ** 2)
 r2_score = 1 - (ss_res / ss_tot) if ss_tot != 0 else 0
 
@@ -272,23 +321,44 @@ pct_change_2027 = ((pred_2027 - last_year_val) / last_year_val) * 100
 all_years = sorted(df_series['ปี (ค.ศ.)'].dropna().astype(int).unique().tolist())
 
 def apply_chart_theme(fig, height=400, t=28, r=16):
+    plotly_template = "plotly_dark" if st.session_state.dark_mode else "plotly_white"
     fig.update_layout(
+        template=plotly_template,
         height=height,
         margin=dict(l=12, r=r, t=t, b=12),
         plot_bgcolor=theme['plot_bg'],
         paper_bgcolor=theme['plot_bg'],
         font=dict(color=theme['font_color'], family='Sarabun, sans-serif', size=13),
         legend=dict(
-            orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5,
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
             font=dict(color=theme['font_color'])
         ),
-        xaxis=dict(gridcolor=theme['grid_color'], zerolinecolor=theme['grid_color']),
-        yaxis=dict(gridcolor=theme['grid_color'], zerolinecolor=theme['grid_color']),
+        xaxis=dict(
+            gridcolor=theme['grid_color'],
+            zerolinecolor=theme['grid_color'],
+            tickfont=dict(color=theme['font_color'], size=12),
+            title_font=dict(color=theme['font_color'], size=13)
+        ),
+        yaxis=dict(
+            gridcolor=theme['grid_color'],
+            zerolinecolor=theme['grid_color'],
+            tickfont=dict(color=theme['font_color'], size=12),
+            title_font=dict(color=theme['font_color'], size=13)
+        ),
+        hoverlabel=dict(
+            bgcolor=theme['bg_card_alt'],
+            font_color=theme['font_color'],
+            bordercolor=theme['border']
+        )
     )
     return fig
 
 # ---------------------------------------------------------
-# 6. แถบเมนูด้านซ้าย (Sidebar) — ไม่มีภาพรวม ไม่มีเลขข้อ ไม่มีจำนวนผู้ชม
+# 6. แถบเมนูด้านซ้าย (Sidebar)
 # ---------------------------------------------------------
 with st.sidebar:
     st.markdown("""
@@ -410,16 +480,21 @@ df_ch_filt = df_ch_filt.sort_values('จำนวนเรื่อง_ตัว
 
 total_series = df_series_filt['จำนวนเรื่อง_เฉลี่ย'].sum()
 top_studio_row = df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False).iloc[0]
-max_pop_row = df_pop_filt.loc[df_pop_filt['MDL_Score_Avg'].idxmax()] if not df_pop_filt.empty and df_pop_filt['MDL_Score_Avg'].notna().any() else None
-max_score_val = f"{max_pop_row['MDL_Score_Avg']:.2f}" if max_pop_row is not None else "N/A"
-max_score_yr = int(max_pop_row['ปี (ค.ศ.)']) if max_pop_row is not None else "-"
 
 # ---------------------------------------------------------
-# 9. แสดงผลแยกแต่ละกราฟ พร้อม KPI เฉพาะกราฟนั้น ๆ (จากรูปที่ 2)
+# 9. แสดงผลแยกแต่ละกราฟ พร้อม KPI 4 ใบ & ตารางเปรียบเทียบ/Snapshot
 # ---------------------------------------------------------
 
-# === กราฟ: จำนวนซีรีส์รายปี ===
 if selected_page == "📈 จำนวนซีรีส์รายปี":
+    s_valid = df_series_filt.dropna(subset=['จำนวนเรื่อง_เฉลี่ย'])
+    latest_yr = int(s_valid['ปี (ค.ศ.)'].iloc[-1]) if not s_valid.empty else "-"
+    latest_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].iloc[-1] if not s_valid.empty else 0
+    prev_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].iloc[-2] if len(s_valid) >= 2 else latest_cnt
+    yoy_pct = ((latest_cnt - prev_cnt) / prev_cnt * 100) if prev_cnt else 0
+    max_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmax()] if not s_valid.empty else None
+    min_row = s_valid.loc[s_valid['จำนวนเรื่อง_เฉลี่ย'].idxmin()] if not s_valid.empty else None
+    avg_cnt = s_valid['จำนวนเรื่อง_เฉลี่ย'].mean() if not s_valid.empty else 0
+
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
@@ -435,6 +510,44 @@ if selected_page == "📈 จำนวนซีรีส์รายปี":
         </div>
     """, unsafe_allow_html=True)
 
+    # KPI 4 ใบ (สไตล์รูปที่ 1)
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🎬 จำนวนปีล่าสุด ({latest_yr})</div>
+                <div class="kpi-value">{latest_cnt:,.0f} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">ข้อมูลปีล่าสุดในช่วงที่เลือก</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k2:
+        arrow = "▲" if yoy_pct >= 0 else "▼"
+        c_col = theme['accent_orange'] if yoy_pct >= 0 else theme['accent_red']
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">📈 เปลี่ยนแปลงเทียบปีก่อน</div>
+                <div class="kpi-value">{yoy_pct:+.1f}%</div>
+                <div class="kpi-sub" style="color:{c_col};">{arrow} เทียบกับปีก่อนหน้า ({prev_cnt:,.0f} เรื่อง)</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🏅 ช่วงสูงสุด – ต่ำสุด</div>
+                <div style="font-size:18px; font-weight:800; color:{theme['text_main']};">{max_row['จำนวนเรื่อง_เฉลี่ย']:,.0f} <span class="kpi-unit">เรื่อง (ปี {int(max_row['ปี (ค.ศ.)'])})</span></div>
+                <div class="kpi-note">ต่ำสุด: {min_row['จำนวนเรื่อง_เฉลี่ย']:,.0f} เรื่อง (ปี {int(min_row['ปี (ค.ศ.)'])})</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">⚖️ ค่าเฉลี่ยต่อปี</div>
+                <div class="kpi-value">{avg_cnt:,.1f} <span class="kpi-unit">เรื่อง/ปี</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_yellow']};">รวมทั้งหมด {len(s_valid)} ปี</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    st.write("")
     with st.container(border=True):
         st.markdown(f"### 📈 การเติบโตของจำนวนซีรีส์ Thai BL รายปี ({start_y}–{end_y})")
         fig = go.Figure()
@@ -449,17 +562,23 @@ if selected_page == "📈 จำนวนซีรีส์รายปี":
             line=dict(color=theme['accent_red'], width=3, shape='spline'),
             marker=dict(size=9, color=theme['accent_yellow'], line=dict(color=theme['accent_red'], width=2))
         ))
-        fig = apply_chart_theme(fig, height=430)
+        fig = apply_chart_theme(fig, height=400)
         fig.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f"""
             <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> ปริมาณการผลิตซีรีส์วายไทยเติบโตอย่างก้าวกระโดดในช่วงปี 2020–2022 และยังคงขยายตัวต่อเนื่องจนแตะระดับสูงสุดในปี 2025–2026 รวมทั้งสิ้น <b>{total_series:,.0f} เรื่อง</b> ในช่วงปีที่เลือก (เติบโตเฉลี่ย <b>+{slope:.2f} เรื่อง/ปี</b>)
+                <b>💡 คำอธิบายกราฟ:</b> ปริมาณการผลิตซีรีส์วายไทยเติบโตอย่างก้าวกระโดดในช่วงปี 2020–2022 และยังคงขยายตัวต่อเนื่องจนแตะระดับสูงสุดในปี {int(max_row['ปี (ค.ศ.)'])} ที่ <b>{max_row['จำนวนเรื่อง_เฉลี่ย']:,.0f} เรื่อง</b> รวมทั้งสิ้น <b>{total_series:,.0f} เรื่อง</b> (เติบโตเฉลี่ย <b>+{slope:.2f} เรื่อง/ปี</b>)
             </div>
         """, unsafe_allow_html=True)
 
-# === กราฟ: อันดับค่ายผู้ผลิต ===
 elif selected_page == "🏆 อันดับค่ายผู้ผลิต (Top Studios)":
+    st_sorted = df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False).reset_index(drop=True)
+    total_st_series = st_sorted['จำนวนเรื่องสะสม'].sum()
+    top1 = st_sorted.iloc[0]
+    top2 = st_sorted.iloc[1] if len(st_sorted) > 1 else top1
+    top1_share = (top1['จำนวนเรื่องสะสม'] / total_st_series * 100) if total_st_series else 0
+    avg_st = st_sorted['จำนวนเรื่องสะสม'].mean()
+
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
@@ -469,49 +588,125 @@ elif selected_page == "🏆 อันดับค่ายผู้ผลิต 
                 </div>
             </div>
             <div style="text-align:right;">
-                <div class="strip-value">{top_studio_row['ค่ายผู้ผลิต']}</div>
-                <div style="font-size:12px; font-weight:700; color:{theme['accent_orange']};">สะสมสูงสุด {int(top_studio_row['จำนวนเรื่องสะสม'])} เรื่อง</div>
+                <div class="strip-value">{top1['ค่ายผู้ผลิต']}</div>
+                <div style="font-size:12px; font-weight:700; color:{theme['accent_orange']};">สะสมสูงสุด {int(top1['จำนวนเรื่องสะสม'])} เรื่อง</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🥇 อันดับ 1 ({top1['ค่ายผู้ผลิต']})</div>
+                <div class="kpi-value">{int(top1['จำนวนเรื่องสะสม'])} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_red']};">ส่วนแบ่ง {top1_share:.1f}% ของทั้งหมด</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k2:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🥈 อันดับ 2 ({top2['ค่ายผู้ผลิต']})</div>
+                <div class="kpi-value">{int(top2['จำนวนเรื่องสะสม'])} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">ห่างจากอันดับ 1 อยู่ {int(top1['จำนวนเรื่องสะสม'] - top2['จำนวนเรื่องสะสม'])} เรื่อง</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🏢 จำนวนค่ายทั้งหมด</div>
+                <div class="kpi-value">{len(st_sorted)} <span class="kpi-unit">ค่าย</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_yellow']};">ในชุดข้อมูลที่รวบรวม</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">📊 ค่าเฉลี่ยต่อค่าย</div>
+                <div class="kpi-value">{avg_st:.1f} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['text_sub']};">รวมสะสม {int(total_st_series)} เรื่อง</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    st.write("")
     with st.container(border=True):
         top_n = st.slider("เลือกจำนวนอันดับค่ายที่ต้องการแสดง", min_value=5, max_value=15, value=10)
-        df_st_filt = df_studio.sort_values('จำนวนเรื่องสะสม', ascending=False).head(top_n).sort_values('จำนวนเรื่องสะสม', ascending=True)
+        df_st_filt = st_sorted.head(top_n).sort_values('จำนวนเรื่องสะสม', ascending=True)
         st.markdown(f"### 🏆 อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
         fig = go.Figure(go.Bar(
             x=df_st_filt['จำนวนเรื่องสะสม'], y=df_st_filt['ค่ายผู้ผลิต'],
             orientation='h', marker_color=[get_studio_color(x) for x in df_st_filt['ค่ายผู้ผลิต']],
             hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
         ))
-        fig = apply_chart_theme(fig, height=450, t=16)
+        fig = apply_chart_theme(fig, height=400, t=16)
         fig.update_layout(xaxis_title='จำนวนเรื่องสะสม')
         st.plotly_chart(fig, use_container_width=True)
-        st.markdown(f"""
-            <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> ตลาดมีค่ายผู้ผลิตหลากหลาย แต่ <b>{top_studio_row['ค่ายผู้ผลิต']}</b> เป็นผู้นำตลาดอันดับ 1 ด้วยจำนวนสะสม <b>{int(top_studio_row['จำนวนเรื่องสะสม'])} เรื่อง</b> ขับเคลื่อนมาตรฐานการผลิตและการขยายฐานแฟนคลับสู่ต่างประเทศ
-            </div>
-        """, unsafe_allow_html=True)
 
-# === กราฟ: ช่องทางและแพลตฟอร์ม ===
+    # ตาราง Snapshot ส่วนแบ่งตลาด 3 อันดับแรก (สไตล์รูปที่ 2)
+    c_left, c_right = st.columns([6, 4])
+    with c_left:
+        with st.container(border=True):
+            st.markdown("#### 📋 สรุปส่วนแบ่งการผลิต (Top 3 Studios)")
+            rows_html = ""
+            for i in range(min(3, len(st_sorted))):
+                row = st_sorted.iloc[i]
+                share = (row['จำนวนเรื่องสะสม'] / total_st_series * 100) if total_st_series else 0
+                cls = "highlight-row" if i == 0 else ""
+                rows_html += f"<tr class='{cls}'><td>{row['ค่ายผู้ผลิต']}</td><td>{int(row['จำนวนเรื่องสะสม'])} เรื่อง</td><td>{share:.1f}%</td></tr>"
+            st.markdown(f"""
+                <table class="metric-table">
+                    <thead><tr><th>ค่ายผู้ผลิต</th><th>จำนวนเรื่องสะสม</th><th>สัดส่วน (%)</th></tr></thead>
+                    <tbody>{rows_html}</tbody>
+                </table>
+            """, unsafe_allow_html=True)
+    with c_right:
+        with st.container(border=True):
+            st.markdown("#### 📊 สัดส่วนการครองตลาดอันดับ 1")
+            st.markdown(f"""
+                <div class="kpi-value">{top1_share:.1f}% <span class="kpi-unit">({top1['ค่ายผู้ผลิต']})</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:{min(top1_share, 100):.1f}%;"></div></div>
+                <div class="kpi-note">จากจำนวนซีรีส์สะสมทั้งหมด {int(total_st_series)} เรื่องในทุกค่าย</div>
+            """, unsafe_allow_html=True)
+
 elif selected_page == "📺 ช่องทางและแพลตฟอร์ม":
     online_total = df_channel[df_channel['ประเภทช่องทาง'].astype(str).str.contains('ออนไลน์')]['จำนวนเรื่อง_ตัวเลข'].sum()
     tv_total = df_channel[df_channel['ประเภทช่องทาง'].astype(str).str.contains('ทีวีดิจิทัล')]['จำนวนเรื่อง_ตัวเลข'].sum()
-    k1, k2 = st.columns(2)
+    all_ch_total = online_total + tv_total
+    online_pct = (online_total / all_ch_total * 100) if all_ch_total else 0
+    top_ch = df_channel.sort_values('จำนวนเรื่อง_ตัวเลข', ascending=False).iloc[0]
+
+    k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"""
-            <div class="kpi-card" style="border-top: 4px solid {theme['accent_red']};">
-                <div class="kpi-title">● แพลตฟอร์มออนไลน์ (Streaming)</div>
+            <div class="kpi-card">
+                <div class="kpi-title">● แพลตฟอร์มออนไลน์</div>
                 <div class="kpi-value">{online_total:,.0f} <span class="kpi-unit">เรื่อง</span></div>
-                <div class="kpi-sub" style="color:{theme['accent_red']};">ช่องทางหลักในการเข้าถึงผู้ชมทั่วโลก</div>
+                <div class="kpi-sub" style="color:{theme['accent_red']};">สัดส่วน {online_pct:.1f}%</div>
             </div>
         """, unsafe_allow_html=True)
     with k2:
         st.markdown(f"""
-            <div class="kpi-card" style="border-top: 4px solid {theme['accent_yellow']};">
-                <div class="kpi-title">● ทีวีดิจิทัล (Digital TV)</div>
+            <div class="kpi-card">
+                <div class="kpi-title">● ทีวีดิจิทัล</div>
                 <div class="kpi-value">{tv_total:,.0f} <span class="kpi-unit">เรื่อง</span></div>
-                <div class="kpi-sub" style="color:{theme['accent_yellow']};">ฐานการออกอากาศหลักในประเทศ</div>
+                <div class="kpi-sub" style="color:{theme['accent_yellow']};">สัดส่วน {100-online_pct:.1f}%</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🏆 ช่องทางอันดับ 1</div>
+                <div class="kpi-value">{top_ch['ชื่อแพลตฟอร์ม / ช่อง']}</div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">รวม {top_ch['จำนวนเรื่อง_ตัวเลข']:,.0f} เรื่อง</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        ratio = (online_total / tv_total) if tv_total else 0
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">⚖️ อัตราส่วนออนไลน์ : ทีวี</div>
+                <div class="kpi-value">{ratio:.2f}x</div>
+                <div class="kpi-sub" style="color:{theme['text_sub']};">ออนไลน์สูงกว่าทีวีดิจิทัล</div>
             </div>
         """, unsafe_allow_html=True)
 
@@ -524,17 +719,22 @@ elif selected_page == "📺 ช่องทางและแพลตฟอร�
             orientation='h', marker_color=ch_colors,
             hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
         ))
-        fig = apply_chart_theme(fig, height=440, t=16)
+        fig = apply_chart_theme(fig, height=400, t=16)
         fig.update_layout(xaxis_title='จำนวนเรื่องที่ฉาย')
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f"""
             <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> แพลตฟอร์ม <b style="color:{theme['accent_red']};">● ออนไลน์</b> (YouTube, iQIYI, WeTV ฯลฯ) มีบทบาทนำเหนือ <b style="color:{theme['accent_yellow']};">● ทีวีดิจิทัล</b> ช่วยทลายข้อจำกัดด้านเวลาและสถานที่ ทำให้ผู้ชมทั่วโลกเข้าถึงซีรีส์ไทยได้พร้อมกัน
+                <b>💡 คำอธิบายกราฟ:</b> แพลตฟอร์ม <b style="color:{theme['accent_red']};">● ออนไลน์</b> มีสัดส่วน <b>{online_pct:.1f}%</b> นำเหนือ <b style="color:{theme['accent_yellow']};">● ทีวีดิจิทัล</b> โดยช่องทางอันดับ 1 คือ <b>{top_ch['ชื่อแพลตฟอร์ม / ช่อง']}</b> ช่วยให้ผู้ชมทั่วโลกเข้าถึงซีรีส์ไทยได้พร้อมกัน
             </div>
         """, unsafe_allow_html=True)
 
-# === กราฟ: คะแนนรีวิว (MyDramaList) ===
 elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
+    p_valid = df_pop_filt.dropna(subset=['MDL_Score_Avg'])
+    max_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmax()] if not p_valid.empty else None
+    min_p = p_valid.loc[p_valid['MDL_Score_Avg'].idxmin()] if not p_valid.empty else None
+    avg_p = p_valid['MDL_Score_Avg'].mean() if not p_valid.empty else 0
+    latest_p = p_valid.iloc[-1] if not p_valid.empty else None
+
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
@@ -544,38 +744,67 @@ elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
                 </div>
             </div>
             <div style="text-align:right;">
-                <div class="strip-value">{max_score_val} <span style="font-size:15px; color:{theme['text_sub']};">/ 10</span></div>
-                <div style="font-size:12px; font-weight:700; color:{theme['accent_yellow']};">สูงสุดในปี ค.ศ. {max_score_yr}</div>
+                <div class="strip-value">{max_p['MDL_Score_Avg']:.2f} <span style="font-size:15px; color:{theme['text_sub']};">/ 10</span></div>
+                <div style="font-size:12px; font-weight:700; color:{theme['accent_yellow']};">สูงสุดในปี ค.ศ. {int(max_p['ปี (ค.ศ.)'])}</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">⭐ คะแนนปีล่าสุด ({int(latest_p['ปี (ค.ศ.)'])})</div>
+                <div class="kpi-value">{latest_p['MDL_Score_Avg']:.2f} <span class="kpi-unit">/ 10</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">ปีล่าสุดในช่วงที่เลือก</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k2:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🏅 คะแนนสูงสุด</div>
+                <div class="kpi-value">{max_p['MDL_Score_Avg']:.2f} <span class="kpi-unit">/ 10</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_yellow']};">ปี ค.ศ. {int(max_p['ปี (ค.ศ.)'])}</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">📉 คะแนนต่ำสุด</div>
+                <div class="kpi-value">{min_p['MDL_Score_Avg']:.2f} <span class="kpi-unit">/ 10</span></div>
+                <div class="kpi-sub" style="color:{theme['text_sub']};">ปี ค.ศ. {int(min_p['ปี (ค.ศ.)'])}</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">⚖️ คะแนนเฉลี่ยรวม</div>
+                <div class="kpi-value">{avg_p:.2f} <span class="kpi-unit">/ 10</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_red']};">รักษามาตรฐานเหนือ 8.0</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    st.write("")
     with st.container(border=True):
         st.markdown(f"### ⭐ แนวโน้มคะแนนรีวิวเฉลี่ยบน MyDramaList ({start_y}–{end_y})")
-        df_pop_plot = df_pop_filt.dropna(subset=['MDL_Score_Avg'])
         fig = go.Figure(go.Scatter(
-            x=df_pop_plot['ปี (ค.ศ.)'], y=df_pop_plot['MDL_Score_Avg'],
+            x=p_valid['ปี (ค.ศ.)'], y=p_valid['MDL_Score_Avg'],
             mode='lines+markers', fill='tozeroy',
             fillcolor='rgba(245, 158, 11, 0.16)',
             line=dict(color=theme['accent_yellow'], width=3, shape='spline'),
             marker=dict(size=9, color=theme['accent_red'], line=dict(color='#FFFFFF', width=1.5)),
             hovertemplate='ปี %{x}: %{y:.2f} / 10<extra></extra>'
         ))
-        fig = apply_chart_theme(fig, height=420, t=16)
+        fig = apply_chart_theme(fig, height=400, t=16)
         fig.update_layout(xaxis=dict(tickmode='linear'), yaxis=dict(range=[7.5, 9.2], title='คะแนน (เต็ม 10)'))
         st.plotly_chart(fig, use_container_width=True)
-        st.markdown(f"""
-            <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> คะแนนรีวิวเฉลี่ยรักษามาตรฐานเหนือระดับ 8.0/10 มาอย่างต่อเนื่อง และทำสถิติสูงสุดที่ <b>{max_score_val}/10</b> ในปี ค.ศ. <b>{max_score_yr}</b> สะท้อนถึงคุณภาพบท การแสดง และงานโปรดักชันที่สูงขึ้น
-            </div>
-        """, unsafe_allow_html=True)
 
-# === กราฟ: พยากรณ์แนวโน้ม 2027-2028 ===
 elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2028)":
+    # แถบ Highlight Forecast (สไตล์รูปที่ 1)
     st.markdown(f"""
         <div class="highlight-strip">
             <div>
-                <div class="strip-label">🔮 พยากรณ์จำนวนซีรีส์ปี 2027 (Linear Regression)</div>
+                <div class="strip-label">🔮 FORECAST 2027 • Linear Regression</div>
                 <div style="font-size:13px; color:{theme['text_sub']}; margin-top:2px;">
                     ความแม่นยำโมเดล R² = {r2_score:.4f} • คาดการณ์เติบโตเฉลี่ย +{slope:.2f} เรื่อง/ปี
                 </div>
@@ -587,21 +816,38 @@ elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2
         </div>
     """, unsafe_allow_html=True)
 
-    k1, k2 = st.columns(2)
+    # KPI 4 ใบ (สไตล์รูปที่ 1)
+    k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"""
-            <div class="kpi-card" style="border-top: 4px solid {theme['accent_orange']};">
-                <div class="kpi-title">🔮 ค่าพยากรณ์ปี 2027</div>
+            <div class="kpi-card">
+                <div class="kpi-title">🔮 พยากรณ์ปี 2027</div>
                 <div class="kpi-value">{pred_2027:,} <span class="kpi-unit">เรื่อง</span></div>
-                <div class="kpi-sub" style="color:{theme['accent_orange']};">เพิ่มขึ้น {pct_change_2027:+.1f}% จากปีล่าสุด</div>
+                <div class="kpi-sub" style="color:{theme['accent_orange']};">▲ {pct_change_2027:+.1f}% vs. ปีล่าสุด</div>
             </div>
         """, unsafe_allow_html=True)
     with k2:
         st.markdown(f"""
-            <div class="kpi-card" style="border-top: 4px solid #DC2626;">
-                <div class="kpi-title">🚀 ค่าพยากรณ์ปี 2028</div>
+            <div class="kpi-card">
+                <div class="kpi-title">🚀 พยากรณ์ปี 2028</div>
                 <div class="kpi-value">{pred_2028:,} <span class="kpi-unit">เรื่อง</span></div>
-                <div class="kpi-sub" style="color:#DC2626;">แนวโน้มขยายตัวต่อเนื่อง (R² = {r2_score:.4f})</div>
+                <div class="kpi-sub" style="color:{theme['accent_red']};">▲ เติบโต +{pred_2028 - pred_2027} เรื่องจาก 2027</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">🎯 ค่าความคลาดเคลื่อน (MAE)</div>
+                <div class="kpi-value">{mae_val:.2f} <span class="kpi-unit">เรื่อง</span></div>
+                <div class="kpi-sub" style="color:{theme['accent_yellow']};">RMSE = {rmse_val:.2f} เรื่อง</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">⚖️ ความแม่นยำ (R²)</div>
+                <div class="kpi-value">{r2_score*100:.1f}%</div>
+                <div class="kpi-sub" style="color:{theme['accent_red']};">R² = {r2_score:.4f}</div>
             </div>
         """, unsafe_allow_html=True)
 
@@ -627,16 +873,47 @@ elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2
             x=x_trend, y=y_trend, mode='lines', name='เส้นแนวโน้มเชิงเส้น (Trendline)',
             line=dict(color=theme['text_sub'], width=1.8, dash='dash')
         ))
-        fig = apply_chart_theme(fig, height=430)
+        fig = apply_chart_theme(fig, height=390)
         fig.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig, use_container_width=True)
-        st.markdown(f"""
-            <div class="insight-box">
-                <b>💡 คำอธิบายกราฟ:</b> แบบจำลอง <b>Linear Regression</b> อธิบายความแปรปรวนของข้อมูลได้ <b>{r2_score*100:.2f}%</b> โดยคาดการณ์ว่าอุตสาหกรรมซีรีส์วายไทยจะมีจำนวนประมาณ <b>{pred_2027} เรื่องในปี 2027</b> ({pct_change_2027:+.1f}%) และขยายตัวเป็น <b>{pred_2028} เรื่องในปี 2028</b>
-            </div>
-        """, unsafe_allow_html=True)
 
-# === ตารางสำรวจข้อมูลเชิงลึก ===
+    # ส่วน Model Performance Comparison & Backtest Snapshot (สไตล์รูปที่ 2)
+    m_left, m_right = st.columns([6, 4])
+    with m_left:
+        with st.container(border=True):
+            st.markdown("#### ⚖️ Model Performance Comparison")
+            st.markdown(f"<div style='font-size:12px; color:{theme['text_sub']};'>ผลการประเมินความแม่นยำของแบบจำลอง (MAE & RMSE หน่วยเป็นจำนวนเรื่อง)</div>", unsafe_allow_html=True)
+            st.markdown(f"""
+                <table class="metric-table">
+                    <thead>
+                        <tr><th>Model</th><th>MAE ↓</th><th>RMSE</th><th>MAPE</th><th>R²</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr class="highlight-row">
+                            <td>● Linear Regression</td>
+                            <td>{mae_val:.2f}</td>
+                            <td>{rmse_val:.2f}</td>
+                            <td>{mape_val:.2f}%</td>
+                            <td>{r2_score:.4f}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="kpi-note" style="margin-top:8px;">MAE, RMSE และ MAPE เป็นค่าความคลาดเคลื่อน (ยิ่งต่ำยิ่งแม่นยำ) ส่วน R² ยิ่งเข้าใกล้ 1.0 ยิ่งอธิบายข้อมูลได้ดี</div>
+            """, unsafe_allow_html=True)
+    with m_right:
+        with st.container(border=True):
+            st.markdown("#### 🔄 Model Fit Snapshot")
+            st.markdown(f"""
+                <div style="font-size:12px; color:{theme['text_sub']};">Linear Regression Accuracy</div>
+                <div class="kpi-value" style="margin-top:4px;">{mae_val:.2f} <span class="kpi-unit">เรื่อง (MAE)</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:{min(max(r2_score*100, 0), 100):.1f}%;"></div></div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:{theme['text_sub']};">
+                    <span><b>RMSE:</b> {rmse_val:.2f}</span>
+                    <span><b>MAPE:</b> {mape_val:.2f}%</span>
+                    <span><b>R²:</b> {r2_score*100:.1f}%</span>
+                </div>
+            """, unsafe_allow_html=True)
+
 elif selected_page == "📁 ตารางข้อมูลเชิงลึก (Explorer)":
     with st.container(border=True):
         st.markdown("### 📁 ตารางสำรวจข้อมูลเชิงลึก (Data Explorer)")
