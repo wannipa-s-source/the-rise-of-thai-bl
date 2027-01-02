@@ -527,7 +527,6 @@ total_series = df_series_filt['จำนวนเรื่อง_เฉลี่
 
 # ---------------------------------------------------------
 # 10. แสดงผลแยกแต่ละกราฟ
-#     สไตล์: เส้นบางต่อเนื่อง, ไม่มีจุดวงกลมใหญ่, พื้นที่ใต้กราฟจาง ๆ, ขึ้นลงตามข้อมูลจริง (linear)
 # ---------------------------------------------------------
 
 if selected_page == "📈 จำนวนซีรีส์รายปี":
@@ -678,18 +677,18 @@ elif selected_page == "🏆 อันดับค่ายผู้ผลิต 
     with st.container(border=True):
         top_n = st.slider("เลือกจำนวนอันดับค่ายที่ต้องการแสดง", min_value=5, max_value=10, value=10)
         df_st_filt = st_sorted.head(top_n)
-        st.markdown(f"### 🏆 อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
-        fig = go.Figure(go.Scatter(
-            x=df_st_filt['ค่ายผู้ผลิต'],
-            y=df_st_filt['จำนวนเรื่องสะสม'],
-            mode='lines',
-            fill='tozeroy',
-            fillcolor=theme['fill_orange'],
-            line=dict(color=theme['accent_orange'], width=1.8, shape='linear'),
-            hovertemplate='%{x}: %{y:.0f} เรื่อง<extra></extra>'
+        st.markdown(f"### 🏆 สัดส่วนค่ายผู้ผลิตซีรีส์ Thai BL (Top {top_n})")
+        pie_colors = ['#DC2626', '#EA580C', '#D97706', '#991B1B', '#F97316', '#F59E0B', '#B91C1C', '#FB923C', '#EAB308', '#FDBA74']
+        fig = go.Figure(go.Pie(
+            labels=df_st_filt['ค่ายผู้ผลิต'],
+            values=df_st_filt['จำนวนเรื่องสะสม'],
+            textinfo='label+percent',
+            textposition='auto',
+            marker=dict(colors=pie_colors[:len(df_st_filt)], line=dict(color=theme['plot_bg'], width=2)),
+            hovertemplate='<b>%{label}</b><br>จำนวน: %{value:.0f} เรื่อง (%{percent})<extra></extra>'
         ))
-        fig = apply_chart_theme(fig, height=430, t=16)
-        fig.update_layout(yaxis_title='จำนวนเรื่องสะสม', xaxis_tickangle=-25)
+        fig = apply_chart_theme(fig, height=460, t=20)
+        fig.update_layout(showlegend=True, legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02))
         st.plotly_chart(fig, use_container_width=True)
 
     c_left, c_right = st.columns([6, 4])
@@ -870,15 +869,34 @@ elif selected_page == "⭐ คะแนนรีวิว (MyDramaList)":
     with st.container(border=True):
         st.markdown(f"### ⭐ แนวโน้มคะแนนรีวิวเฉลี่ยบน MyDramaList ({start_y}–{end_y})")
         fig = go.Figure(go.Scatter(
-            x=p_valid['ปี (ค.ศ.)'], y=p_valid['MDL_Score_Avg'],
-            mode='lines',
-            fill='tozeroy',
-            fillcolor=theme['fill_yellow'],
-            line=dict(color=theme['accent_yellow'], width=1.8, shape='linear'),
+            x=p_valid['ปี (ค.ศ.)'],
+            y=p_valid['MDL_Score_Avg'],
+            mode='lines+markers+text',
+            text=[f"{v:.2f}" for v in p_valid['MDL_Score_Avg']],
+            textposition='top center',
+            textfont=dict(size=12, color=theme['font_color']),
+            line=dict(color='#AB47BC', width=2.8, shape='linear'),
+            marker=dict(symbol='square', size=10, color='#AB47BC'),
             hovertemplate='ปี %{x}: %{y:.2f} / 10<extra></extra>'
         ))
-        fig = apply_chart_theme(fig, height=420, t=16)
-        fig.update_layout(xaxis=dict(tickmode='linear', title='ปี (ค.ศ.)'), yaxis=dict(range=[7.5, 9.2], title='คะแนน (เต็ม 10)'))
+        fig = apply_chart_theme(fig, height=430, t=28)
+        fig.update_layout(
+            xaxis=dict(
+                tickmode='linear',
+                title='ปี (ค.ศ.)',
+                showgrid=True,
+                gridcolor=theme['grid_color'],
+                griddash='dash'
+            ),
+            yaxis=dict(
+                range=[7.0, 9.0],
+                dtick=0.25,
+                title='คะแนนเฉลี่ย (MDL)',
+                showgrid=True,
+                gridcolor=theme['grid_color'],
+                griddash='dash'
+            )
+        )
         st.plotly_chart(fig, use_container_width=True)
 
 elif selected_page == "🔮 พยากรณ์แนวโน้ม (2027–2028)":
