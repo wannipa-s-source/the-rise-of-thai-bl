@@ -5,7 +5,7 @@ import re
 import plotly.graph_objects as go
 
 # ---------------------------------------------------------
-# 1. ตั้งค่าหน้าเว็บ (Page Config) & Custom CSS
+# 1. ตั้งค่าหน้าเว็บ (Page Config) & ระบบสลับธีม กลางวัน/กลางคืน
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="The Rise of Thai BL - Analytics Dashboard",
@@ -13,55 +13,156 @@ st.set_page_config(
     layout="wide"
 )
 
-st.markdown("""
+if 'dark_mode' not in st.session_state:
+    st.session_state.dark_mode = False
+
+# กำหนดชุดสีตามธีมของไฟล์นำเสนอ (โทนแดงคริมสัน - ครีม/ดำสไตล์โรงภาพยนตร์)
+if st.session_state.dark_mode:
+    theme = {
+        "bg_app": "#0F0C0D",
+        "bg_card": "#1A1416",
+        "bg_card_alt": "#241B1E",
+        "border": "#3B262B",
+        "text_main": "#FAF7F2",
+        "text_sub": "#C4B5B8",
+        "accent": "#EF4444",          # แดงคริมสันสว่างสำหรับ Dark Mode
+        "accent_dark": "#991B1B",
+        "accent_soft": "#2F1518",
+        "accent_gold": "#E5B85B",
+        "badge_bg": "#2F1B1F",
+        "badge_text": "#FCA5A5",
+        "plot_bg": "#1A1416",
+        "grid_color": "#2E2225",
+        "font_color": "#FAF7F2",
+        "bar_primary": "#E11D48",
+        "line_trend": "#FCA5A5",
+        "ch_online": "#EF4444",
+        "ch_tv": "#60A5FA",
+        "shadow": "0 4px 16px rgba(0, 0, 0, 0.45)",
+    }
+else:
+    theme = {
+        "bg_app": "#FAF7F2",          # ครีมอุ่นตามพื้นหลังสไลด์
+        "bg_card": "#FFFFFF",
+        "bg_card_alt": "#FFF8F6",
+        "border": "#E9DDD9",
+        "text_main": "#1F1416",
+        "text_sub": "#6E5A5E",
+        "accent": "#C81E1E",          # แดงคริมสันตามแถบฟิล์มในสไลด์
+        "accent_dark": "#7F1D1D",
+        "accent_soft": "#FEE2E2",
+        "accent_gold": "#C89B3C",
+        "badge_bg": "#FEE2E2",
+        "badge_text": "#991B1B",
+        "plot_bg": "#FFFFFF",
+        "grid_color": "#F1E8E6",
+        "font_color": "#1F1416",
+        "bar_primary": "#DC2626",
+        "line_trend": "#7F1D1D",
+        "ch_online": "#C81E1E",
+        "ch_tv": "#2B4C7E",
+        "shadow": "0 2px 12px rgba(127, 29, 29, 0.06)",
+    }
+
+st.markdown(f"""
 <style>
-    /* พื้นหลังหลักโทนสว่างสบายตา */
-    .stApp {
-        background-color: #F4F7FA;
-        font-family: 'Sarabun', 'Kanit', sans-serif;
-    }
-    /* กล่องการ์ดทั่วไป */
-    .card {
-        background-color: #FFFFFF;
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap');
+
+    /* พื้นหลังหลัก */
+    .stApp {{
+        background-color: {theme['bg_app']};
+        color: {theme['text_main']};
+        font-family: 'Sarabun', sans-serif;
+    }}
+    /* ปรับสีข้อความมาตรฐานของ Streamlit */
+    .stApp p, .stApp label, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stMarkdown {{
+        color: {theme['text_main']};
+    }}
+    /* กรอบ st.container(border=True) */
+    [data-testid="stVerticalBlockBorderWrapper"] {{
+        background-color: {theme['bg_card']} !important;
+        border: 1px solid {theme['border']} !important;
+        border-radius: 16px !important;
+        box-shadow: {theme['shadow']} !important;
+    }}
+    /* แถบตกแต่งหัวเรื่องสไตล์ฟิล์มสีแดง */
+    .hero-banner {{
+        background: linear-gradient(120deg, {theme['accent_dark']} 0%, {theme['accent']} 100%);
+        border-radius: 16px;
+        padding: 18px 24px;
+        margin-bottom: 14px;
+        box-shadow: {theme['shadow']};
+        border: 1px solid rgba(255,255,255,0.08);
+    }}
+    .hero-title {{
+        margin: 0;
+        font-size: 30px;
+        color: #FFFFFF !important;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+    }}
+    .hero-subtitle {{
+        margin: 4px 0 0 0;
+        color: #FDE8E8 !important;
+        font-size: 14px;
+    }}
+    .hero-badge {{
+        display: inline-block;
+        padding: 3px 11px;
         border-radius: 14px;
-        padding: 18px 20px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-        border: 1px solid #EAECEF;
-        margin-bottom: 16px;
-    }
-    /* การ์ด KPI พร้อมแถบสีด้านซ้าย */
-    .kpi-card {
-        background-color: #FFFFFF;
+        font-size: 12px;
+        font-weight: 700;
+        background-color: rgba(255, 255, 255, 0.18);
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+    }}
+    /* การ์ด KPI */
+    .kpi-card {{
+        background-color: {theme['bg_card']};
         border-radius: 14px;
         padding: 16px 18px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-        border: 1px solid #EAECEF;
+        box-shadow: {theme['shadow']};
+        border: 1px solid {theme['border']};
         height: 100%;
-    }
-    .kpi-title { font-size: 13px; color: #64748B; font-weight: 600; margin-bottom: 6px; }
-    .kpi-value { font-size: 28px; color: #0F172A; font-weight: 800; line-height: 1.2; }
-    .kpi-unit { font-size: 14px; color: #64748B; font-weight: 500; }
-    .kpi-sub { font-size: 12px; margin-top: 6px; font-weight: 600; }
+    }}
+    .kpi-title {{ font-size: 13px; color: {theme['text_sub']}; font-weight: 600; margin-bottom: 6px; }}
+    .kpi-value {{ font-size: 27px; color: {theme['text_main']}; font-weight: 800; line-height: 1.2; }}
+    .kpi-unit {{ font-size: 14px; color: {theme['text_sub']}; font-weight: 500; }}
+    .kpi-sub {{ font-size: 12px; margin-top: 6px; font-weight: 600; }}
     /* ป้าย Badge */
-    .badge {
+    .badge {{
         display: inline-block;
         padding: 3px 10px;
         border-radius: 12px;
         font-size: 12px;
         font-weight: 600;
-        background-color: #F1F5F9;
-        color: #475569;
-    }
-    .chart-header {
+        background-color: {theme['badge_bg']};
+        color: {theme['badge_text']} !important;
+    }}
+    .chart-header {{
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
         margin-bottom: 8px;
-    }
-    .chart-title { font-size: 16px; font-weight: 700; color: #1E293B; margin: 0; }
-    .chart-subtitle { font-size: 12px; color: #64748B; margin: 2px 0 0 0; }
-    /* ปรับระยะห่างด้านบน */
-    .block-container { padding-top: 2rem; padding-bottom: 2rem; }
+    }}
+    .chart-title {{ font-size: 16px; font-weight: 700; color: {theme['text_main']} !important; margin: 0; }}
+    .chart-subtitle {{ font-size: 12px; color: {theme['text_sub']} !important; margin: 2px 0 0 0; }}
+    /* ปรับ Selectbox และ Button ให้เข้าธีม */
+    div[data-baseweb="select"] > div {{
+        background-color: {theme['bg_card_alt']} !important;
+        border-color: {theme['border']} !important;
+        color: {theme['text_main']} !important;
+    }}
+    .block-container {{ padding-top: 1.5rem; padding-bottom: 2rem; }}
+    /* เส้นคั่นแท็บ */
+    .stTabs [data-baseweb="tab"] {{
+        color: {theme['text_sub']};
+        font-weight: 600;
+    }}
+    .stTabs [aria-selected="true"] {{
+        color: {theme['accent']} !important;
+        border-bottom-color: {theme['accent']} !important;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -114,7 +215,7 @@ def get_studio_color(name):
     if 'GMMTV' in name_upper: return '#4A6FA5'
     elif 'WABI SABI' in name_upper: return '#8E7AB5'
     elif 'STAR HUNTER' in name_upper: return '#E2C068'
-    elif 'COPY A' in name_upper: return '#4A4E54'
+    elif 'COPY A' in name_upper: return '#5C6169'
     elif 'ME MIND' in name_upper: return '#9D5C63'
     elif 'MFLOW' in name_upper: return '#E5989B'
     elif 'MANDEE' in name_upper or 'DOMUNDI' in name_upper: return '#E08E6D'
@@ -142,7 +243,7 @@ last_year_val = y_all[-1] if len(y_all) > 0 else 1
 pct_change_2027 = ((pred_2027 - last_year_val) / last_year_val) * 100
 
 # ---------------------------------------------------------
-# 5. ส่วนหัวของเว็บ (Header) & ปุ่มด้านขวา
+# 5. ส่วนหัวของเว็บ (Header) & ปุ่มสลับโหมด กลางวัน/กลางคืน
 # ---------------------------------------------------------
 all_years = sorted(df_series['ปี (ค.ศ.)'].dropna().astype(int).unique().tolist())
 
@@ -161,23 +262,38 @@ def reset_filters():
     st.session_state.ch_type = "ทั้งหมด (ออนไลน์ & ทีวีดิจิทัล)"
     st.session_state.top_n = "แสดงทั้งหมด 10 อันดับแรก"
 
-h_col1, h_col2, h_col3 = st.columns([6, 1.3, 1.7])
-with h_col1:
-    st.markdown(f"""
-        <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:28px;">🎬</span>
-            <h1 style="margin:0; font-size:28px; color:#0F172A; font-weight:800;">The Rise of Thai BL</h1>
-            <span class="badge" style="margin-top:4px;">{all_years[0]}–2028 Analytics</span>
+def toggle_theme():
+    st.session_state.dark_mode = not st.session_state.dark_mode
+
+# Hero Banner โทนแดงคริมสัน
+st.markdown(f"""
+    <div class="hero-banner">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:30px;">🎬</span>
+                    <h1 class="hero-title">The Rise of Thai BL</h1>
+                    <span class="hero-badge">{all_years[0]}–2028 Analytics</span>
+                </div>
+                <p class="hero-subtitle">
+                    แดชบอร์ดวิเคราะห์การเติบโตของอุตสาหกรรมซีรีส์วายไทย 5 มิติ และแบบจำลองพยากรณ์อนาคต
+                </p>
+            </div>
+            <div style="text-align:right; color:#FDE8E8; font-size:12px;">
+                <span class="hero-badge">การเติบโตของซีรีส์วายไทย</span>
+            </div>
         </div>
-        <p style="margin:2px 0 0 0; color:#64748B; font-size:14px;">
-            แดชบอร์ดวิเคราะห์การเติบโตของอุตสาหกรรมซีรีส์วายไทย 5 มิติ และแบบจำลองพยากรณ์อนาคต
-        </p>
-    """, unsafe_allow_html=True)
-with h_col2:
-    st.write("")
+    </div>
+""", unsafe_allow_html=True)
+
+# แถบปุ่มควบคุมด้านขวา (โหมดกลางวัน/กลางคืน, รีเซ็ต, ดาวน์โหลด)
+ctrl_spacer, ctrl_mode, ctrl_reset, ctrl_dl = st.columns([5.2, 1.5, 1.5, 1.8])
+with ctrl_mode:
+    mode_label = "🌙 โหมดกลางคืน" if not st.session_state.dark_mode else "☀️ โหมดกลางวัน"
+    st.button(mode_label, on_click=toggle_theme, use_container_width=True)
+with ctrl_reset:
     st.button("↺ รีเซ็ตตัวกรอง", on_click=reset_filters, use_container_width=True)
-with h_col3:
-    st.write("")
+with ctrl_dl:
     csv_data = df_series.to_csv(index=False).encode('utf-8-sig')
     st.download_button(
         label="📥 ดาวน์โหลดข้อมูล (CSV)",
@@ -192,10 +308,10 @@ with h_col3:
 # 6. กล่องตัวกรองข้อมูลเชิงโต้ตอบ (Interactive Filters)
 # ---------------------------------------------------------
 with st.container(border=True):
-    st.markdown("""
+    st.markdown(f"""
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span style="font-size:15px; font-weight:700; color:#1E293B;">🎛️ ตัวกรองข้อมูลเชิงโต้ตอบ (Interactive Filters)</span>
-            <span style="font-size:12px; color:#64748B;">ปรับตัวเลือกเพื่ออัปเดต KPI และกราฟอัตโนมัติ</span>
+            <span style="font-size:15px; font-weight:700; color:{theme['text_main']};">🎛️ ตัวกรองข้อมูลเชิงโต้ตอบ (Interactive Filters)</span>
+            <span style="font-size:12px; color:{theme['text_sub']};">ปรับตัวเลือกเพื่ออัปเดต KPI และกราฟอัตโนมัติ</span>
         </div>
     """, unsafe_allow_html=True)
     f1, f2, f3, f4 = st.columns(4)
@@ -244,10 +360,10 @@ max_score_yr = int(max_pop_row['ปี (ค.ศ.)']) if max_pop_row is not None 
 k1, k2, k3, k4, k5 = st.columns(5)
 with k1:
     st.markdown(f"""
-        <div class="kpi-card" style="border-left: 5px solid #F16D3C;">
+        <div class="kpi-card" style="border-left: 5px solid {theme['accent']};">
             <div class="kpi-title">📊 จำนวนซีรีส์รวม (ช่วงปีที่เลือก)</div>
             <div class="kpi-value">{total_series:,.0f} <span class="kpi-unit">เรื่อง</span></div>
-            <div class="kpi-sub" style="color:#E05D2B;">▲ เติบโตเฉลี่ย +{slope:.2f} เรื่อง/ปี</div>
+            <div class="kpi-sub" style="color:{theme['accent']};">▲ เติบโตเฉลี่ย +{slope:.2f} เรื่อง/ปี</div>
         </div>
     """, unsafe_allow_html=True)
 with k2:
@@ -263,27 +379,44 @@ with k3:
         <div class="kpi-card" style="border-left: 5px solid #8E7AB5;">
             <div class="kpi-title">⭐ คะแนนรีวิวเฉลี่ยสูงสุด</div>
             <div class="kpi-value">{max_score_val} <span class="kpi-unit">/ 10</span></div>
-            <div class="kpi-sub" style="color:#7A65A3;">สูงสุดในปี ค.ศ. {max_score_yr} (MyDramaList)</div>
+            <div class="kpi-sub" style="color:#9E8BC7;">สูงสุดในปี ค.ศ. {max_score_yr} (MyDramaList)</div>
         </div>
     """, unsafe_allow_html=True)
 with k4:
     st.markdown(f"""
-        <div class="kpi-card" style="border-left: 5px solid #3F6A73;">
+        <div class="kpi-card" style="border-left: 5px solid {theme['accent_gold']};">
             <div class="kpi-title">🔮 ค่าพยากรณ์ปี 2027</div>
             <div class="kpi-value">{pred_2027:,} <span class="kpi-unit">เรื่อง</span></div>
-            <div class="kpi-sub" style="color:#3F6A73;">เพิ่มขึ้น {pct_change_2027:+.1f}% จากปีล่าสุด</div>
+            <div class="kpi-sub" style="color:{theme['accent_gold']};">เพิ่มขึ้น {pct_change_2027:+.1f}% จากปีล่าสุด</div>
         </div>
     """, unsafe_allow_html=True)
 with k5:
     st.markdown(f"""
-        <div class="kpi-card" style="border-left: 5px solid #E06D44;">
+        <div class="kpi-card" style="border-left: 5px solid #E11D48;">
             <div class="kpi-title">🚀 ค่าพยากรณ์ปี 2028</div>
             <div class="kpi-value">{pred_2028:,} <span class="kpi-unit">เรื่อง</span></div>
-            <div class="kpi-sub" style="color:#E06D44;">Linear Regression (R² = {r2_score:.4f})</div>
+            <div class="kpi-sub" style="color:#E11D48;">Linear Regression (R² = {r2_score:.4f})</div>
         </div>
     """, unsafe_allow_html=True)
 
 st.write("")
+
+# ฟังก์ชันช่วยตั้งค่า Layout กราฟ Plotly ให้เข้ากับธีมกลางวัน/กลางคืน
+def apply_chart_theme(fig, height=300, t=20, r=12):
+    fig.update_layout(
+        height=height,
+        margin=dict(l=10, r=r, t=t, b=10),
+        plot_bgcolor=theme['plot_bg'],
+        paper_bgcolor=theme['plot_bg'],
+        font=dict(color=theme['font_color'], family='Sarabun, sans-serif'),
+        legend=dict(
+            orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5,
+            font=dict(color=theme['font_color'])
+        ),
+        xaxis=dict(gridcolor=theme['grid_color'], zerolinecolor=theme['grid_color']),
+        yaxis=dict(gridcolor=theme['grid_color'], zerolinecolor=theme['grid_color']),
+    )
+    return fig
 
 # ---------------------------------------------------------
 # 8. กราฟแถวที่ 1: มิติที่ 1 และ มิติที่ 2
@@ -298,29 +431,24 @@ with r1_c1:
                     <p class="chart-title">1. การเติบโตของจำนวนซีรีส์ Thai BL รายปี</p>
                     <p class="chart-subtitle">เปรียบเทียบปริมาณการผลิตและเส้นแนวโน้มการขยายตัว (ค.ศ. {start_y}–{end_y})</p>
                 </div>
-                <span class="badge" style="background:#FFF1EB; color:#E05D2B;">มิติที่ 1</span>
+                <span class="badge">มิติที่ 1</span>
             </div>
         """, unsafe_allow_html=True)
         fig1 = go.Figure()
         fig1.add_trace(go.Bar(
             x=df_series_filt['ปี (ค.ศ.)'], y=df_series_filt['จำนวนเรื่อง_เฉลี่ย'],
-            name='จำนวนซีรีส์ (เรื่อง)', marker_color='#F18456',
+            name='จำนวนซีรีส์ (เรื่อง)', marker_color=theme['bar_primary'],
             hovertemplate='ปี %{x}: %{y:.0f} เรื่อง<extra></extra>'
         ))
         fig1.add_trace(go.Scatter(
             x=df_series_filt['ปี (ค.ศ.)'], y=df_series_filt['จำนวนเรื่อง_เฉลี่ย'],
             name='เส้นแนวโน้ม (เรื่อง)', mode='lines+markers',
-            line=dict(color='#B83B14', width=2.5, shape='spline'),
-            marker=dict(size=7, color='#B83B14'),
+            line=dict(color=theme['line_trend'], width=2.5, shape='spline'),
+            marker=dict(size=7, color=theme['line_trend']),
             hovertemplate='ปี %{x}: %{y:.0f} เรื่อง<extra></extra>'
         ))
-        fig1.update_layout(
-            height=300, margin=dict(l=10, r=10, t=25, b=10),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
-            xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง',
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig1.update_yaxes(gridcolor='#F1F5F9')
+        fig1 = apply_chart_theme(fig1, t=28)
+        fig1.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig1, use_container_width=True)
 
 with r1_c2:
@@ -331,7 +459,7 @@ with r1_c2:
                     <p class="chart-title">2. อันดับค่ายผู้ผลิตซีรีส์ Thai BL (Top {n_limit})</p>
                     <p class="chart-subtitle">จำนวนเรื่องสะสมแยกตามสีอัตลักษณ์โทนสบายตาของแต่ละค่าย</p>
                 </div>
-                <span class="badge" style="background:#EFF6FF; color:#3B82F6;">มิติที่ 2</span>
+                <span class="badge">มิติที่ 2</span>
             </div>
         """, unsafe_allow_html=True)
         studio_colors = [get_studio_color(x) for x in df_studio_filt['ค่ายผู้ผลิต']]
@@ -340,12 +468,8 @@ with r1_c2:
             orientation='h', marker_color=studio_colors,
             hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
         ))
-        fig2.update_layout(
-            height=300, margin=dict(l=10, r=15, t=10, b=10),
-            xaxis_title='จำนวนเรื่องสะสม',
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig2.update_xaxes(gridcolor='#F1F5F9')
+        fig2 = apply_chart_theme(fig2, t=10, r=15)
+        fig2.update_layout(xaxis_title='จำนวนเรื่องสะสม')
         st.plotly_chart(fig2, use_container_width=True)
 
 # ---------------------------------------------------------
@@ -355,30 +479,26 @@ r2_c1, r2_c2 = st.columns(2)
 
 with r2_c1:
     with st.container(border=True):
-        st.markdown("""
+        st.markdown(f"""
             <div class="chart-header">
                 <div>
                     <p class="chart-title">3. จำนวนซีรีส์แยกตามช่องทาง/แพลตฟอร์ม</p>
                     <p class="chart-subtitle">เปรียบเทียบสัดส่วนการออกอากาศระหว่างสตรีมมิ่งและทีวีดิจิทัล</p>
                 </div>
                 <div>
-                    <span class="badge" style="background:#FEE2E2; color:#C84B59;">● ออนไลน์</span>
-                    <span class="badge" style="background:#E0E7FF; color:#2B4C7E;">● ทีวีดิจิทัล</span>
+                    <span class="badge">● ออนไลน์</span>
+                    <span class="badge" style="background:rgba(43,76,126,0.2); color:{theme['ch_tv']} !important;">● ทีวีดิจิทัล</span>
                 </div>
             </div>
         """, unsafe_allow_html=True)
-        ch_colors = ['#C84B59' if 'ออนไลน์' in str(x) else '#2B4C7E' for x in df_ch_filt['ประเภทช่องทาง']]
+        ch_colors = [theme['ch_online'] if 'ออนไลน์' in str(x) else theme['ch_tv'] for x in df_ch_filt['ประเภทช่องทาง']]
         fig3 = go.Figure(go.Bar(
             x=df_ch_filt['จำนวนเรื่อง_ตัวเลข'], y=df_ch_filt['ชื่อแพลตฟอร์ม / ช่อง'],
             orientation='h', marker_color=ch_colors,
             hovertemplate='%{y}: %{x:.0f} เรื่อง<extra></extra>'
         ))
-        fig3.update_layout(
-            height=300, margin=dict(l=10, r=15, t=10, b=10),
-            xaxis_title='จำนวนเรื่องที่ฉาย',
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig3.update_xaxes(gridcolor='#F1F5F9')
+        fig3 = apply_chart_theme(fig3, t=10, r=15)
+        fig3.update_layout(xaxis_title='จำนวนเรื่องที่ฉาย')
         st.plotly_chart(fig3, use_container_width=True)
 
 with r2_c2:
@@ -389,24 +509,20 @@ with r2_c2:
                     <p class="chart-title">4. แนวโน้มคะแนนรีวิวเฉลี่ยบน MyDramaList</p>
                     <p class="chart-subtitle">คะแนนความนิยมและคุณภาพบท/การผลิตเฉลี่ยรายปี (เต็ม 10 คะแนน)</p>
                 </div>
-                <span class="badge" style="background:#F3E8FF; color:#8E7AB5;">มิติที่ 4</span>
+                <span class="badge">มิติที่ 4</span>
             </div>
         """, unsafe_allow_html=True)
         df_pop_plot = df_pop_filt.dropna(subset=['MDL_Score_Avg'])
         fig4 = go.Figure(go.Scatter(
             x=df_pop_plot['ปี (ค.ศ.)'], y=df_pop_plot['MDL_Score_Avg'],
             mode='lines+markers', fill='tozeroy',
-            fillcolor='rgba(142, 122, 181, 0.12)',
-            line=dict(color='#8E7AB5', width=2.5, shape='spline'),
-            marker=dict(size=7, color='#8E7AB5', line=dict(color='white', width=1.5)),
+            fillcolor='rgba(142, 122, 181, 0.16)',
+            line=dict(color='#9F8AC9', width=2.5, shape='spline'),
+            marker=dict(size=7, color='#9F8AC9', line=dict(color=theme['plot_bg'], width=1.5)),
             hovertemplate='ปี %{x}: %{y:.2f} / 10<extra></extra>'
         ))
-        fig4.update_layout(
-            height=300, margin=dict(l=10, r=10, t=10, b=10),
-            xaxis=dict(tickmode='linear'), yaxis=dict(range=[7.5, 9.2], title='คะแนน (เต็ม 10)'),
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig4.update_yaxes(gridcolor='#F1F5F9')
+        fig4 = apply_chart_theme(fig4, t=10)
+        fig4.update_layout(xaxis=dict(tickmode='linear'), yaxis=dict(range=[7.5, 9.2], title='คะแนน (เต็ม 10)'))
         st.plotly_chart(fig4, use_container_width=True)
 
 # ---------------------------------------------------------
@@ -422,24 +538,20 @@ with r3_c1:
                     <p class="chart-title">5. แนวโน้มจำนวนผู้ชมเฉลี่ย (Watchers Avg)</p>
                     <p class="chart-subtitle">จำนวนบัญชีผู้ติดตามเฉลี่ยต่อเรื่องบนแพลตฟอร์มฐานข้อมูลสากล</p>
                 </div>
-                <span class="badge" style="background:#E0F2FE; color:#0284C7;">มิติที่ 5</span>
+                <span class="badge">มิติที่ 5</span>
             </div>
         """, unsafe_allow_html=True)
         df_view_plot = df_view_filt.dropna(subset=['Watchers_Avg'])
         fig5 = go.Figure(go.Scatter(
             x=df_view_plot['ปี (ค.ศ.)'], y=df_view_plot['Watchers_Avg'],
             mode='lines+markers', fill='tozeroy',
-            fillcolor='rgba(63, 106, 138, 0.15)',
-            line=dict(color='#3F6A8A', width=2.5, shape='spline'),
-            marker=dict(size=7, color='#3F6A8A', line=dict(color='white', width=1.5)),
+            fillcolor='rgba(200, 30, 30, 0.12)',
+            line=dict(color=theme['accent'], width=2.5, shape='spline'),
+            marker=dict(size=7, color=theme['accent'], line=dict(color=theme['plot_bg'], width=1.5)),
             hovertemplate='ปี %{x}: %{y:,.0f} บัญชี<extra></extra>'
         ))
-        fig5.update_layout(
-            height=300, margin=dict(l=10, r=10, t=10, b=10),
-            xaxis=dict(tickmode='linear'), yaxis_title='จำนวนบัญชี (Watchers)',
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig5.update_yaxes(gridcolor='#F1F5F9')
+        fig5 = apply_chart_theme(fig5, t=10)
+        fig5.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนบัญชี (Watchers)')
         st.plotly_chart(fig5, use_container_width=True)
 
 with r3_c2:
@@ -450,7 +562,7 @@ with r3_c2:
                     <p class="chart-title">6. แบบจำลองพยากรณ์แนวโน้มอนาคต (ปี 2027–2028)</p>
                     <p class="chart-subtitle">Linear Regression (R² = {r2_score:.4f}) คาดการณ์ {pred_2027} เรื่อง (2027) และ {pred_2028} เรื่อง (2028)</p>
                 </div>
-                <span class="badge" style="background:#DCFCE7; color:#15803D;">Forecasting</span>
+                <span class="badge">Forecasting</span>
             </div>
         """, unsafe_allow_html=True)
         x_future = np.array([x_all[-1], 2027, 2028])
@@ -461,24 +573,19 @@ with r3_c2:
         fig6 = go.Figure()
         fig6.add_trace(go.Scatter(
             x=x_all, y=y_all, mode='lines+markers', name='ข้อมูลจริง (2016–2026)',
-            line=dict(color='#476E64', width=2.5), marker=dict(size=8, color='#476E64')
+            line=dict(color=theme['accent_gold'], width=2.5), marker=dict(size=8, color=theme['accent_gold'])
         ))
         fig6.add_trace(go.Scatter(
             x=x_future, y=y_future, mode='lines+markers', name='ค่าพยากรณ์ (2027–2028)',
-            line=dict(color='#E06D44', width=2.5, dash='dot'),
-            marker=dict(size=10, color='#E06D44', symbol='diamond')
+            line=dict(color=theme['accent'], width=2.5, dash='dot'),
+            marker=dict(size=10, color=theme['accent'], symbol='diamond')
         ))
         fig6.add_trace(go.Scatter(
             x=x_trend, y=y_trend, mode='lines', name='เส้นแนวโน้มเชิงเส้น (Trendline)',
-            line=dict(color='#94A3B8', width=1.5, dash='dash')
+            line=dict(color=theme['text_sub'], width=1.5, dash='dash')
         ))
-        fig6.update_layout(
-            height=300, margin=dict(l=10, r=10, t=25, b=10),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
-            xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง',
-            plot_bgcolor='white', paper_bgcolor='white'
-        )
-        fig6.update_yaxes(gridcolor='#F1F5F9')
+        fig6 = apply_chart_theme(fig6, t=28)
+        fig6.update_layout(xaxis=dict(tickmode='linear'), yaxis_title='จำนวนเรื่อง')
         st.plotly_chart(fig6, use_container_width=True)
 
 # ---------------------------------------------------------
@@ -495,7 +602,6 @@ with st.container(border=True):
     tab_yr, tab_st, tab_ch = st.tabs(["สถิติรายปี & พยากรณ์", "อันดับค่ายผู้ผลิต", "ช่องทางออกอากาศ"])
 
     with tab_yr:
-        # รวมข้อมูลรายปี + พยากรณ์
         df_merge = df_series[['ปี (ค.ศ.)', 'จำนวนเรื่อง_เฉลี่ย']].merge(
             df_pop[['ปี (ค.ศ.)', 'MDL_Score_Avg']], on='ปี (ค.ศ.)', how='left'
         ).merge(
